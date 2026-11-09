@@ -38,37 +38,57 @@ const markSentByInvoiceNumber = async ({ invNumber, docType, instanceIdentifier 
 const markArtaxErrorByInvoiceNumber = async ({ invNumber, docType, errorMessage }) => {
     if (!invNumber) return 0;
 
-    const insertArtaxErrorStatusHistory = async () => {
+    const upsertArtaxErrorStatusHistory = async () => {
         if (docType === null || docType === undefined) {
             await db.execute`
-                INSERT INTO [_etblUserHistLink] (
-                    [UserDictID], [TableID], [UserValue], [LastModifiedDate],
-                    [_etblUserHistLink_iBranchID]
-                )
-                SELECT DISTINCT
-                    UD.[idUserDict], q.[AutoIndex], ${normalizeText("Error")}, GETDATE(), 0
-                FROM E_InvoiceQueue q
-                CROSS JOIN [_rtblUserDict] UD
-                WHERE q.InvNumber = ${normalizeText(invNumber)}
-                  AND q.[Status] IN (6)
-                  AND UD.[cFieldName] IN ('ucIDSOrdEinvoiceStatus', 'ucIDCrnEinvoiceStatus')
+                MERGE INTO [_etblUserHistLink] WITH (HOLDLOCK) AS target
+                USING (
+                    SELECT DISTINCT
+                        UD.[idUserDict] AS [UserDictID], q.[AutoIndex] AS [TableID],
+                        ${normalizeText("Error")} AS [UserValue]
+                    FROM E_InvoiceQueue q
+                    CROSS JOIN [_rtblUserDict] UD
+                    WHERE q.InvNumber = ${normalizeText(invNumber)}
+                      AND q.[Status] IN (6)
+                      AND UD.[cFieldName] IN ('ucIDSOrdEinvoiceStatus', 'ucIDCrnEinvoiceStatus')
+                ) AS source
+                ON target.[UserDictID] = source.[UserDictID]
+                   AND target.[TableID] = source.[TableID]
+                WHEN MATCHED THEN
+                    UPDATE SET [UserValue] = source.[UserValue], [LastModifiedDate] = GETDATE()
+                WHEN NOT MATCHED THEN
+                    INSERT (
+                        [UserDictID], [TableID], [UserValue], [LastModifiedDate],
+                        [_etblUserHistLink_iBranchID]
+                    )
+                    VALUES (source.[UserDictID], source.[TableID], source.[UserValue], GETDATE(), 0);
             `;
             return;
         }
 
         await db.execute`
-            INSERT INTO [_etblUserHistLink] (
-                [UserDictID], [TableID], [UserValue], [LastModifiedDate],
-                [_etblUserHistLink_iBranchID]
-            )
-            SELECT DISTINCT
-                UD.[idUserDict], q.[AutoIndex], ${normalizeText("Error")}, GETDATE(), 0
-            FROM E_InvoiceQueue q
-            CROSS JOIN [_rtblUserDict] UD
-            WHERE q.InvNumber = ${normalizeText(invNumber)}
-              AND q.[Status] IN (6)
-              AND q.DocType = ${docType}
-              AND UD.[cFieldName] IN ('ucIDSOrdEinvoiceStatus', 'ucIDCrnEinvoiceStatus')
+            MERGE INTO [_etblUserHistLink] WITH (HOLDLOCK) AS target
+            USING (
+                SELECT DISTINCT
+                    UD.[idUserDict] AS [UserDictID], q.[AutoIndex] AS [TableID],
+                    ${normalizeText("Error")} AS [UserValue]
+                FROM E_InvoiceQueue q
+                CROSS JOIN [_rtblUserDict] UD
+                WHERE q.InvNumber = ${normalizeText(invNumber)}
+                  AND q.[Status] IN (6)
+                  AND q.DocType = ${docType}
+                  AND UD.[cFieldName] IN ('ucIDSOrdEinvoiceStatus', 'ucIDCrnEinvoiceStatus')
+            ) AS source
+            ON target.[UserDictID] = source.[UserDictID]
+               AND target.[TableID] = source.[TableID]
+            WHEN MATCHED THEN
+                UPDATE SET [UserValue] = source.[UserValue], [LastModifiedDate] = GETDATE()
+            WHEN NOT MATCHED THEN
+                INSERT (
+                    [UserDictID], [TableID], [UserValue], [LastModifiedDate],
+                    [_etblUserHistLink_iBranchID]
+                )
+                VALUES (source.[UserDictID], source.[TableID], source.[UserValue], GETDATE(), 0);
         `;
     };
 
@@ -83,7 +103,7 @@ const markArtaxErrorByInvoiceNumber = async ({ invNumber, docType, errorMessage 
             WHERE InvNumber = ${normalizeText(invNumber)}
         `;
 
-        await insertArtaxErrorStatusHistory();
+        await upsertArtaxErrorStatusHistory();
         return affected || 0;
     }
 
@@ -98,7 +118,7 @@ const markArtaxErrorByInvoiceNumber = async ({ invNumber, docType, errorMessage 
           AND DocType = ${docType}
     `;
 
-    await insertArtaxErrorStatusHistory();
+    await upsertArtaxErrorStatusHistory();
     return affected || 0;
 };
 
@@ -234,20 +254,29 @@ const markResponseByInstanceIdentifier = async ({ instanceIdentifier, isSuccess 
         WHERE [instanceIdentifier] = ${normalizeText(instanceIdentifier)}
     `;
 
-    // Append human-readable success/failed statuses to the UDF history.
+    // Update or insert human-readable success/failed statuses by dictionary and invoice IDs.
     await db.execute`
-        INSERT INTO [_etblUserHistLink] (
-            [UserDictID], [TableID], [UserValue], [LastModifiedDate],
-            [_etblUserHistLink_iBranchID]
-        )
-        SELECT DISTINCT
-            UD.[idUserDict], q.[AutoIndex],
-            ${isSuccess ? normalizeText("Success") : normalizeText("Failed")}, GETDATE(), 0
-        FROM E_InvoiceQueue q
-        CROSS JOIN [_rtblUserDict] UD
-        WHERE q.[instanceIdentifier] = ${normalizeText(instanceIdentifier)}
-          AND q.[Status] IN (3,4)
-          AND UD.[cFieldName] IN ('ucIDSOrdEinvoiceStatus', 'ucIDCrnEinvoiceStatus')
+        MERGE INTO [_etblUserHistLink] WITH (HOLDLOCK) AS target
+        USING (
+            SELECT DISTINCT
+                UD.[idUserDict] AS [UserDictID], q.[AutoIndex] AS [TableID],
+                ${isSuccess ? normalizeText("Success") : normalizeText("Failed")} AS [UserValue]
+            FROM E_InvoiceQueue q
+            CROSS JOIN [_rtblUserDict] UD
+            WHERE q.[instanceIdentifier] = ${normalizeText(instanceIdentifier)}
+              AND q.[Status] IN (3,4)
+              AND UD.[cFieldName] IN ('ucIDSOrdEinvoiceStatus', 'ucIDCrnEinvoiceStatus')
+        ) AS source
+        ON target.[UserDictID] = source.[UserDictID]
+           AND target.[TableID] = source.[TableID]
+        WHEN MATCHED THEN
+            UPDATE SET [UserValue] = source.[UserValue], [LastModifiedDate] = GETDATE()
+        WHEN NOT MATCHED THEN
+            INSERT (
+                [UserDictID], [TableID], [UserValue], [LastModifiedDate],
+                [_etblUserHistLink_iBranchID]
+            )
+            VALUES (source.[UserDictID], source.[TableID], source.[UserValue], GETDATE(), 0);
     `;
 
     return affected || 0;
