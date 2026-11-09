@@ -125,10 +125,10 @@ const Invoices = ({ initialDocumentType = 'invoice' }) => {
   };
 
   const formatSuccessColumnStatus = (status) => {
-    if (status === 3 || status === '3') return 'Sucess(ASP)';
-    if (status === 4 || status === '4') return 'FAILED (ASP)';
-    if (status === 1 || status === '1') return 'PENDING (SAGE)';
-    if (status === 6 || status === '6') return 'ERROR (SAGE)';
+    if (status === 3 || status === '3') return 'SUCCESS';
+    if (status === 4 || status === '4') return 'FAILED';
+    if (status === 1 || status === '1') return 'PENDING';
+    if (status === 6 || status === '6') return 'ERROR';
     return normalizeStatus(status);
   };
 
