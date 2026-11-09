@@ -77,12 +77,6 @@ const toDbString = (value) => {
     return String(value).trim();
 };
 
-const calculatePercent = (amount, baseAmount) => {
-    const base = toDecimal(baseAmount);
-    if (base === 0) return null;
-    return (toDecimal(amount) / base) * 100;
-};
-
 const getInvoiceTypeCode = (docType) => Number(docType) === 1 ? "381" : "380";
 
 const buildDecimalValues = (row) => {
@@ -401,97 +395,23 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
         LEFT JOIN EM_UnitOfMeasure_UNECE UOF ON IL.iUnitsOfMeasureID = UOF.Mapped
         WHERE (${docFilter})
         AND I.DocState = 4
-        AND CASE WHEN I.DocType = 1 THEN IL.ubIDCrnTxCMCharges ELSE IL.ubIDSOrdTxCMCharges END = 0
-    `);
-
-    const chargeRows = await querySourceRows("document charges", `
-        SELECT
-            I.AutoIndex AS ReferenceNumber,
-            1 AS HasDocumentCharges,
-            MAX(ch.Value) AS DocChargeReasonCode,
-            MAX(ch.DisplayName) AS DocChargeReason,
-            SUM(CASE WHEN I.ForeignCurrencyID <> 0 THEN IL.fQtyProcessedLineTotExclForeign ELSE IL.fQtyProcessedLineTotExcl END) AS DocChargeAmount,
-            SUM(CASE WHEN I.ForeignCurrencyID <> 0 THEN IL.fQtyProcessedLineTaxAmountForeign ELSE IL.fQtyProcessedLineTaxAmount END) AS DocChargeTaxAmount,
-            SUM(CASE WHEN I.ForeignCurrencyID <> 0 THEN IL.fQtyProcessedLineTotInclForeign ELSE IL.fQtyProcessedLineTotIncl END) AS DocChargeTotalAmount,
-            SUM(IL.fQtyProcessedLineTaxAmount) AS DocChargeTaxAmountCurrency,
-            MAX(VIC.Value) AS DocChargeVatCategory,
-            MAX(VIC.Description) AS DocChargeVatRate
-        FROM [InvNum] I
-        ${buildInvoiceUdfApply(["ulIDSOrdChargesReason", "ulIDCrnChargesReason"])}
-        INNER JOIN _btblInvoiceLines IL ON IL.iInvoiceID = I.AutoIndex
-        LEFT JOIN EM_ChargeCode ch ON CASE WHEN I.DocType = 1 THEN UDF.ulIDCrnChargesReason ELSE UDF.ulIDSOrdChargesReason END = ch.Mapped
-        LEFT JOIN EM_VATCategoryCode VIC ON IL.iTaxTypeID = VIC.Mapped
-        WHERE (${docFilter})
-        AND I.DocState = 4
-        AND CASE WHEN I.DocType = 1 THEN IL.ubIDCrnTxCMCharges ELSE IL.ubIDSOrdTxCMCharges END = 1
-        GROUP BY I.AutoIndex
     `);
 
     const seller = sellerRows[0] || {};
     const headerMap = new Map(
         headerRows.map((row) => [row.ReferenceNumber, row])
     );
-    const chargeMap = new Map(
-        chargeRows.map((row) => [row.ReferenceNumber, row])
-    );
-    const chargeVatLineMap = new Map();
-    lineRows.forEach((line) => {
-        const charge = chargeMap.get(line.ReferenceNumber);
-        if (!charge || chargeVatLineMap.has(line.ReferenceNumber)) return;
-
-        const chargeCategory = toDbString(charge.DocChargeVatCategory);
-        const lineCategory = toDbString(line.ItemVatCategory);
-        const chargeRate = toDecimal(charge.DocChargeVatRate, null);
-        const lineRate = toDecimal(line.ItemVatPrice, null);
-        const categoryMatches = !chargeCategory || !lineCategory || chargeCategory === lineCategory;
-        const rateMatches = chargeRate === null || lineRate === null || chargeRate === lineRate;
-
-        if (categoryMatches && rateMatches) {
-            chargeVatLineMap.set(line.ReferenceNumber, line.InvoiceLineIdentifier);
-        }
-    });
-    lineRows.forEach((line) => {
-        if (!chargeMap.has(line.ReferenceNumber) || chargeVatLineMap.has(line.ReferenceNumber)) return;
-        chargeVatLineMap.set(line.ReferenceNumber, line.InvoiceLineIdentifier);
-    });
-
     return lineRows
         .map((line) => {
             const header = headerMap.get(line.ReferenceNumber);
             if (!header) return null;
 
-            const charge = chargeMap.get(line.ReferenceNumber);
-            const hasDocumentCharges = Boolean(charge);
-            const applyDocumentChargeToVatBreakdown = hasDocumentCharges
-                && chargeVatLineMap.get(line.ReferenceNumber) === line.InvoiceLineIdentifier;
-            const vatCatTaxableAmtTotal = hasDocumentCharges
-                ? toDecimal(header.InvTotExclDEx) - toDecimal(charge.DocChargeAmount)
-                : toDecimal(header.InvTotExclDEx);
-            const docChargeBaseAmount = hasDocumentCharges
-                ? toDecimal(header.InvTotExcl) - toDecimal(charge.DocChargeAmount)
-                : null;
-            const docChargePercent = hasDocumentCharges
-                ? calculatePercent(charge.DocChargeAmount, docChargeBaseAmount)
-                : null;
-
             return {
                 ...header,
                 ...line,
                 ...seller,
-                ...(hasDocumentCharges ? {
-                    HasDocumentCharges: charge.HasDocumentCharges,
-                    DocChargeReasonCode: charge.DocChargeReasonCode,
-                    DocChargeReason: charge.DocChargeReason,
-                    DocChargePercent: docChargePercent,
-                    DocChargeAmount: charge.DocChargeAmount,
-                    DocChargeTaxAmount: charge.DocChargeTaxAmount,
-                    DocChargeBaseAmount: docChargeBaseAmount,
-                    DocChargeVatCategory: charge.DocChargeVatCategory || line.ItemVatCategory,
-                    DocChargeVatRate: charge.DocChargeVatRate || line.ItemVatPrice,
-                    TotalDocCharges: charge.DocChargeAmount
-                } : {}),
-                ApplyDocumentChargeToVatBreakdown: applyDocumentChargeToVatBreakdown ? 1 : 0,
-                VatCatTaxableAmtTotal: vatCatTaxableAmtTotal
+                ApplyDocumentChargeToVatBreakdown: 0,
+                VatCatTaxableAmtTotal: toDecimal(header.InvTotExclDEx)
             };
         })
         .filter(Boolean);
