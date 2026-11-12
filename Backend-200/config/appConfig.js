@@ -8,6 +8,7 @@ const appConfig = {
         host: process.env.MAIL_HOST,
         port: Number(process.env.MAIL_PORT),
         secure: String(process.env.MAIL_SECURE).toLowerCase() === "true",
+        requireTLS: String(process.env.MAIL_REQUIRE_TLS).toLowerCase() === "true",
         user: process.env.MAIL_USER,
         pass: process.env.MAIL_PASS,
         from: process.env.MAIL_FROM,

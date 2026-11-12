@@ -32,13 +32,17 @@ const validateEnvironment = () => {
         "MAIL_HOST",
         "MAIL_PORT",
         "MAIL_SECURE",
-        "MAIL_USER",
-        "MAIL_PASS",
         "MAIL_FROM",
         "MAIL_FROM_NAME",
         "MAIL_APPLICATION_URL",
         "MAIL_SUPPORT_EMAIL"
     ];
+
+    // Empty credentials use SMTP relay without authentication.
+    if (process.env.MAIL_USER || process.env.MAIL_PASS) {
+        requiredEnvVars.push("MAIL_USER", "MAIL_PASS");
+    }
+
     const missingVars = requiredEnvVars.filter(
         (envVar) => !process.env[envVar]
     );

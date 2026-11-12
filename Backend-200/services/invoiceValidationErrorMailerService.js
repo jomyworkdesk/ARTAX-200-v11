@@ -10,8 +10,10 @@ const LOGO_PATH = path.resolve(__dirname, "..", "Artax_ui", "logo1.png");
 const requireMailConfig = () => {
     const missing = [];
     if (!appConfig.mail.host) missing.push("MAIL_HOST");
-    if (!appConfig.mail.user) missing.push("MAIL_USER");
-    if (!appConfig.mail.pass) missing.push("MAIL_PASS");
+    if (appConfig.mail.user || appConfig.mail.pass) {
+        if (!appConfig.mail.user) missing.push("MAIL_USER");
+        if (!appConfig.mail.pass) missing.push("MAIL_PASS");
+    }
     if (!appConfig.mail.from) missing.push("MAIL_FROM");
 
     if (missing.length) {
@@ -22,15 +24,21 @@ const requireMailConfig = () => {
 const getTransporter = () => {
     if (!transporter) {
         requireMailConfig();
-        transporter = nodemailer.createTransport({
+        const transportOptions = {
             host: appConfig.mail.host,
             port: appConfig.mail.port,
             secure: appConfig.mail.secure,
-            auth: {
+            requireTLS: appConfig.mail.requireTLS
+        };
+
+        if (appConfig.mail.user && appConfig.mail.pass) {
+            transportOptions.auth = {
                 user: appConfig.mail.user,
                 pass: appConfig.mail.pass
-            }
-        });
+            };
+        }
+
+        transporter = nodemailer.createTransport(transportOptions);
     }
 
     return transporter;
