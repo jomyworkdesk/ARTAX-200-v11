@@ -1,5 +1,4 @@
 const db = require("../db");
-const { sqlInt } = require("../utils/sqlCompatibility");
 const SYNC_BATCH_SIZE = 2;
 const configuredSourceTimeout = Number(process.env.INVOICE_SYNC_REQUEST_TIMEOUT);
 const SOURCE_REQUEST_TIMEOUT_MS = Number.isSafeInteger(configuredSourceTimeout) && configuredSourceTimeout > 0
@@ -246,12 +245,8 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             CASE WHEN I.ForeignCurrencyID <> 0 THEN I.fExchangeRate ELSE NULL END AS CalculationRate,
             CASE WHEN I.DocType = 1 THEN '00000000' ELSE ITT.Value END AS TransactionCode,
             CASE WHEN I.DocType = 1 THEN NULLIF(CRR.Value, '') ELSE NULL END AS CreditNoteReasonCode,
-            COALESCE(
-                NULLIF(LTRIM(RTRIM(AllocatedPostAR.Reference)), ''),
-                NULLIF(LTRIM(RTRIM(LinkedInv.InvNumber)), ''),
-                NULLIF(LTRIM(RTRIM(OrigInv.InvNumber)), '')
-            ) AS PrecedingInvoiceRef,
-            COALESCE(AllocatedInv.InvDate, LinkedInv.InvDate, OrigInv.InvDate) AS PrecedingInvoiceDate,
+            I.DeliveryNote AS PrecedingInvoiceRef,
+            PrecedingInv.InvDate AS PrecedingInvoiceDate,
 
             CASE WHEN I.ForeignCurrencyID <> 0 THEN I.fInvTotExclForeign ELSE I.InvTotExcl END AS InvTotExcl,
             CASE WHEN I.ForeignCurrencyID <> 0 THEN I.fInvTotExclDExForeign ELSE I.InvTotExclDEx END AS InvTotExclDEx,
@@ -332,30 +327,7 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
         LEFT JOIN EM_InvoiceTransactionType ITT ON UDF.ulIDSOrdInvoiceTransactionType = ITT.Mapped
         LEFT JOIN EM_CreditNoteReason CRR ON UDF.ulIDCrnCreditNoteReason = CRR.Mapped
         LEFT JOIN [EM_CountryCode] DCO ON C.ulARDeliveryCountry = DCO.Mapped
-        OUTER APPLY (
-            SELECT TOP (1) CONVERT(varchar(max), PA.cAllocs) AS cAllocs
-            FROM PostAR PA
-            WHERE PA.Reference = I.InvNumber
-              AND I.DocType = 1
-              AND PA.cAllocs IS NOT NULL
-              AND CHARINDEX('I=', CONVERT(varchar(max), PA.cAllocs)) > 0
-            ORDER BY PA.AutoIdx DESC
-        ) CreditPostAR
-        OUTER APPLY (
-            SELECT SUBSTRING(
-                    CreditPostAR.cAllocs,
-                    CHARINDEX('I=', CreditPostAR.cAllocs) + 2,
-                    CHARINDEX(';', CreditPostAR.cAllocs + ';', CHARINDEX('I=', CreditPostAR.cAllocs))
-                        - CHARINDEX('I=', CreditPostAR.cAllocs) - 2
-                ) AS PostARAutoIdxText
-        ) CreditAllocationText
-        OUTER APPLY (
-            SELECT ${sqlInt("CreditAllocationText.PostARAutoIdxText")} AS AllocatedPostARAutoIdx
-        ) CreditAllocation
-        LEFT JOIN PostAR AllocatedPostAR ON AllocatedPostAR.AutoIdx = CreditAllocation.AllocatedPostARAutoIdx
-        LEFT JOIN InvNum AllocatedInv ON AllocatedInv.InvNumber = AllocatedPostAR.Reference
-        LEFT JOIN InvNum LinkedInv ON LinkedInv.AutoIndex = I.iLinkedDocID
-        LEFT JOIN InvNum OrigInv ON OrigInv.AutoIndex = I.OrigDocID
+        LEFT JOIN InvNum PrecedingInv ON PrecedingInv.InvNumber = I.DeliveryNote
 
         WHERE (${docFilter})
         AND I.DocState = 4
