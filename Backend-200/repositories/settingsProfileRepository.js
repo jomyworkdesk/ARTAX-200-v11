@@ -40,7 +40,9 @@ const getMailConfig = async (DatabaseName) => {
         SELECT TOP (1)
             [id],
             [tomail],
-            [ccmail]
+            [ccmail],
+            [ptomail],
+            [pccmail]
         FROM [E_config]
         ORDER BY [id]
     `;
@@ -48,12 +50,14 @@ const getMailConfig = async (DatabaseName) => {
     return rows[0] || null;
 };
 
-const updateMailConfig = async ({ id, tomail, ccmail, DatabaseName }) => {
+const updateMailConfig = async ({ id, tomail, ccmail, ptomail, pccmail, DatabaseName }) => {
     const client = getDbClient(DatabaseName);
     await client.execute`
         UPDATE [E_config]
         SET [tomail] = ${tomail},
-            [ccmail] = ${ccmail}
+            [ccmail] = ${ccmail},
+            [ptomail] = ${ptomail},
+            [pccmail] = ${pccmail}
         WHERE [id] = ${id}
     `;
 

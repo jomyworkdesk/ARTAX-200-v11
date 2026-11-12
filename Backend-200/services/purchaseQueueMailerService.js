@@ -184,12 +184,12 @@ const buildPurchaseMailText = (target, invoiceType) => [
 ].join("\n");
 
 const sendPurchaseQueueMail = async ({ queueRow, purchaseRows, mailConfig }) => {
-    const to = cleanEmail(mailConfig?.tomail);
+    const to = cleanEmail(mailConfig?.ptomail);
     if (!to) {
-        throw new Error("E_config.tomail is empty");
+        throw new Error("E_config.ptomail is empty");
     }
 
-    const cc = splitEmails(mailConfig?.ccmail);
+    const cc = splitEmails(mailConfig?.pccmail);
     const target = {
         ...queueRow,
         purchaseRows

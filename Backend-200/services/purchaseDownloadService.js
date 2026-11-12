@@ -476,8 +476,8 @@ const processPurchaseMails = async ({ correlationId }) => {
                 receiverId: null,
                 instanceIdentifier: queueRow.InstanceIdentifier,
                 invoiceType: queueRow.InvoiceType || "Purchase Document",
-                toMail: mailConfig?.tomail,
-                ccMail: mailConfig?.ccmail,
+                toMail: mailConfig?.ptomail,
+                ccMail: mailConfig?.pccmail,
                 subject: buildMailSubject(queueRow.InvoiceType),
                 status: "FAILED",
                 errorMessage: detailedError

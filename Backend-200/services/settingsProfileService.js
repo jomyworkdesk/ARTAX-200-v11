@@ -37,7 +37,9 @@ const getProfile = async (session) => {
             ? {
                 id: mailConfig.id,
                 tomail: mailConfig.tomail || "",
-                ccmail: mailConfig.ccmail || ""
+                ccmail: mailConfig.ccmail || "",
+                ptomail: mailConfig.ptomail || "",
+                pccmail: mailConfig.pccmail || ""
             }
             : null
     };
@@ -92,6 +94,8 @@ const updateMail = async (session, payload = {}) => {
         id: existing.id,
         tomail: cleanText(payload.tomail),
         ccmail: cleanText(payload.ccmail),
+        ptomail: cleanText(payload.ptomail),
+        pccmail: cleanText(payload.pccmail),
         DatabaseName: context.DatabaseName
     });
 };

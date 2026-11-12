@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { useSnackbar } from '../components/Snackbar';
 import { API_BASE_URL, apiFetch } from '../services/apiService';
-import { getSessionItem } from '../services/sessionStorageService';
 
 const emptyAutomationForm = {
   JobName: '',
@@ -44,7 +43,9 @@ const emptyPasswordForm = {
 
 const emptyMailForm = {
   tomail: '',
-  ccmail: ''
+  ccmail: '',
+  ptomail: '',
+  pccmail: ''
 };
 
 const SETTINGS_TABLE_MIN_ROWS = 6;
@@ -546,7 +547,6 @@ const Settings = () => {
   const [profileLoading, setProfileLoading] = useState(false);
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [mailSaving, setMailSaving] = useState(false);
-  const [profileUser, setProfileUser] = useState(null);
   const [mailForm, setMailForm] = useState(emptyMailForm);
   const [passwordForm, setPasswordForm] = useState(emptyPasswordForm);
   const [searchQuery, setSearchQuery] = useState('');
@@ -684,10 +684,11 @@ const Settings = () => {
         throw new Error(data.message || 'Failed to load profile');
       }
 
-      setProfileUser(data.data?.user || null);
       setMailForm({
         tomail: data.data?.mail?.tomail || '',
-        ccmail: data.data?.mail?.ccmail || ''
+        ccmail: data.data?.mail?.ccmail || '',
+        ptomail: data.data?.mail?.ptomail || '',
+        pccmail: data.data?.mail?.pccmail || ''
       });
     } catch (error) {
       console.error('Profile fetch error:', error);
@@ -1048,7 +1049,9 @@ const Settings = () => {
 
       setMailForm({
         tomail: data.data?.tomail || '',
-        ccmail: data.data?.ccmail || ''
+        ccmail: data.data?.ccmail || '',
+        ptomail: data.data?.ptomail || '',
+        pccmail: data.data?.pccmail || ''
       });
       snackbar.success(data.message || 'Mail settings updated successfully');
     } catch (error) {
@@ -1248,19 +1251,6 @@ const Settings = () => {
               </div>
             ) : (
               <div className="profile-settings-stack">
-                <div className="profile-identity-box">
-                  <div className="profile-identity-avatar">
-                    {String(profileUser?.UserName || getSessionItem('UserName') || 'U').slice(0, 1).toUpperCase()}
-                  </div>
-                  <div className="profile-identity-main">
-                    <span>Logged in as</span>
-                    <strong>{profileUser?.UserName || getSessionItem('UserName') || '-'}</strong>
-                  </div>
-                  <span className="profile-agent-pill">
-                    Agent ID: {profileUser?.AgentId || getSessionItem('AgentId') || '-'}
-                  </span>
-                </div>
-
                 <form className="profile-form" onSubmit={savePassword}>
                   <span className="automation-section-title">Change Password</span>
                   <div className="profile-simple-row">
@@ -1302,24 +1292,50 @@ const Settings = () => {
 
                 <form className="profile-form" onSubmit={saveMailSettings}>
                   <span className="automation-section-title">Mail Settings</span>
-                  <div className="profile-simple-row">
-                    <div className="profile-field">
-                      <label>To Mail</label>
-                      <input
-                        type="text"
-                        value={mailForm.tomail}
-                        onChange={(event) => updateMailField('tomail', event.target.value)}
-                        placeholder="recipient@example.com"
-                      />
+                  <div className="automation-form-section">
+                    <span className="automation-section-title">Errors</span>
+                    <div className="profile-simple-row">
+                      <div className="profile-field">
+                        <label>To Mail</label>
+                        <input
+                          type="text"
+                          value={mailForm.tomail}
+                          onChange={(event) => updateMailField('tomail', event.target.value)}
+                          placeholder="recipient@example.com"
+                        />
+                      </div>
+                      <div className="profile-field">
+                        <label>CC Mail</label>
+                        <input
+                          type="text"
+                          value={mailForm.ccmail}
+                          onChange={(event) => updateMailField('ccmail', event.target.value)}
+                          placeholder="copy@example.com"
+                        />
+                      </div>
                     </div>
-                    <div className="profile-field">
-                      <label>CC Mail</label>
-                      <input
-                        type="text"
-                        value={mailForm.ccmail}
-                        onChange={(event) => updateMailField('ccmail', event.target.value)}
-                        placeholder="copy@example.com"
-                      />
+                  </div>
+                  <div className="automation-form-section">
+                    <span className="automation-section-title">Purchase</span>
+                    <div className="profile-simple-row">
+                      <div className="profile-field">
+                        <label>To Mail</label>
+                        <input
+                          type="text"
+                          value={mailForm.ptomail}
+                          onChange={(event) => updateMailField('ptomail', event.target.value)}
+                          placeholder="recipient@example.com"
+                        />
+                      </div>
+                      <div className="profile-field">
+                        <label>CC Mail</label>
+                        <input
+                          type="text"
+                          value={mailForm.pccmail}
+                          onChange={(event) => updateMailField('pccmail', event.target.value)}
+                          placeholder="copy@example.com"
+                        />
+                      </div>
                     </div>
                   </div>
                   <div className="profile-actions">
