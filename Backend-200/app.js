@@ -109,7 +109,15 @@ db
         startTableDrivenScheduler();
         startClientPortalScheduler();
 
-        app.listen(appConfig.port, appConfig.host, () => {
+        app.listen(appConfig.port, appConfig.host, (err) => {
+            if (err) {
+                logger.error(`Failed to listen on ${appConfig.host}:${appConfig.port}`, {
+                    code: err.code,
+                    error: err.message
+                });
+                return process.exit(1);
+            }
+
             logger.info(`Server running on ${appConfig.host}:${appConfig.port}`);
         });
     })
