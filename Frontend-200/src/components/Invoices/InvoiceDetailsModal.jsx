@@ -729,7 +729,8 @@ const InvoiceDetailsModal = ({ isOpen, onClose, invoice, invoiceId, documentType
         details,
         invoice,
         lineItems,
-        docType: documentConfig.docType
+        docType: documentConfig.docType,
+        vatBreakdown: buildTaxSubtotalRows()
       });
       snackbar.success(`${documentConfig.itemLabel} ${invoiceNumber} PDF downloaded`);
     } catch (err) {
