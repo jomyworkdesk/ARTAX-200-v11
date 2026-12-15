@@ -423,6 +423,7 @@ const InvoiceDetailsModal = ({ isOpen, onClose, invoice, invoiceId, documentType
     if (!detailRows.length) {
       const subtotal = applyDocumentAllowanceTaxAdjustment({
         categoryId: firstValueFrom(details, ['vat_cat_code', 'VatCategory']),
+        categoryDisplayName: details.VatCategoryDisplayName,
         percent: firstValueFrom(details, ['vat_cat_rate', 'ItemVatPrice']),
         taxableAmount: firstValueFrom(details, ['vat_cat_taxable_amt', 'invoice_total_without_tax', 'TotalInvoiceAmt', 'InvTotExcl']),
         taxAmount: firstValueFrom(details, ['vat_cat_tax_amt', 'invoice_total_tax_amt', 'InvTotTax'])
@@ -442,14 +443,16 @@ const InvoiceDetailsModal = ({ isOpen, onClose, invoice, invoiceId, documentType
     const grouped = new Map();
 
     detailRows.forEach((line) => {
-      const categoryId = String(firstFilled(
-        valueFrom(line, ['vat_cat_code', 'VatCategory']),
-        valueFrom(line, ['item_vat_cat_code', 'ItemVatCategory']),
-        valueFrom(details, ['vat_cat_code', 'VatCategory'])
-      )).trim();
+      const [categoryCode, categoryDisplayName] = [
+        [valueFrom(line, ['vat_cat_code', 'VatCategory']), line.VatCategoryDisplayName],
+        [valueFrom(line, ['item_vat_cat_code', 'ItemVatCategory']), line.ItemVatCategoryDisplayName],
+        [valueFrom(details, ['vat_cat_code', 'VatCategory']), details.VatCategoryDisplayName]
+      ].find(([code]) => hasValue(code)) || [''];
+      const categoryId = String(categoryCode).trim();
       const key = categoryId || '__blank__';
       const current = grouped.get(key) || {
         categoryId,
+        categoryDisplayName,
         percent: firstFilled(
           valueFrom(line, ['vat_cat_rate']),
           valueFrom(line, ['item_vat_rate', 'ItemVatPrice']),
@@ -831,6 +834,7 @@ const InvoiceDetailsModal = ({ isOpen, onClose, invoice, invoiceId, documentType
     note: valueFrom(line, ['invoice_line_note']),
     qty: valueFrom(line, ['invoiced_qty', 'InvoicedQuantity']),
     unitName: valueFrom(line, ['invoiced_qty_uom_code', 'UOMCode']),
+    unitDisplayName: line.UnitDisplayName,
     lineNet: valueFrom(line, ['invoice_line_net_amt', 'LineNet', 'LineExtensionAmount']),
     buyerAccountingRef: valueFrom(line, ['invoice_line_buyer_acc_ref']),
     periodStart: formatDate(valueFrom(line, ['invoice_line_period_start'])),
@@ -849,6 +853,7 @@ const InvoiceDetailsModal = ({ isOpen, onClose, invoice, invoiceId, documentType
     itemClassificationId: valueFrom(line, ['item_classification_id']),
     itemCountryOrigin: valueFrom(line, ['item_country_origin']),
     taxCat: valueFrom(line, ['item_vat_cat_code', 'ItemVatCategory']),
+    taxCatDisplayName: line.ItemVatCategoryDisplayName,
     taxRate: valueFrom(line, ['item_vat_rate', 'ItemVatPrice']),
     vatExemptReasonCode: valueFrom(line, ['vat_exempt_reason_code']),
     vatExemptReasonText: valueFrom(line, ['vat_exempt_reason_text']),

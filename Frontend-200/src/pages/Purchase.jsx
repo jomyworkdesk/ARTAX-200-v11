@@ -26,7 +26,7 @@ const Purchase = ({ initialDocumentType = 'purchase' }) => {
   const [sortConfig, setSortConfig] = useState({ key: 'date', direction: 'desc' });
   const [tempStartDate, setTempStartDate] = useState(() => {
     let d = new Date();
-    d.setDate(d.getDate() - 1);
+    d.setDate(d.getDate() - 7);
     return d.toISOString().split('T')[0];
   });
   const [tempEndDate, setTempEndDate] = useState(() => {

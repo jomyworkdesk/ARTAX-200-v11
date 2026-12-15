@@ -1,4 +1,5 @@
 const db = require("../db");
+const invoicePdfDisplayFields = require("./invoicePdfDisplayFields");
 const { sqlInt } = require("../utils/sqlCompatibility");
 
 const PURCHASE_TABLE = "E_Purchase";
@@ -187,12 +188,13 @@ const getMailConfig = async (client = db) => {
 };
 
 const getPurchaseRowsByInstanceIdentifier = async ({ instanceIdentifier, client = db }) =>
-    client.query`
-        SELECT *
-        FROM [E_Purchase]
-        WHERE [InstanceIdentifier] = ${normalizeText(instanceIdentifier)}
-        ORDER BY [ID]
-    `;
+    client.queryStatement(`
+        SELECT e.*,
+            ${invoicePdfDisplayFields}
+        FROM [E_Purchase] e
+        WHERE e.[InstanceIdentifier] = @p0
+        ORDER BY e.[ID]
+    `, [normalizeText(instanceIdentifier)]);
 
 const insertEmailLog = async ({
     queueId,

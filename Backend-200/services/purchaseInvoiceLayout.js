@@ -36,6 +36,7 @@ const getPurchasePdfOptions = (details) => {
   const receivedText = received === '' ? '' : formatUaeDateTime(received);
   const subtotal = {
     categoryId: firstValue(details?.vat_cat_code, details?.VatCategory),
+    categoryDisplayName: firstValue(details?.VatCategoryDisplayName),
     percent: firstValue(details?.vat_cat_rate, details?.ItemVatPrice),
     taxableAmount: firstValue(details?.vat_cat_taxable_amt, details?.InvTotExcl),
     taxAmount: firstValue(details?.vat_cat_tax_amt, details?.invoice_total_tax_amt, details?.InvTotTax)
@@ -164,7 +165,9 @@ const drawHeader = (page, { details, invoiceNumber, currency, title, headerField
   const period = [
     formatDate(field('invoice_period_start')), formatDate(field('invoice_period_end'))
   ].filter(Boolean).join(' to ');
-  const transactionType = field('invoice_txn_type_code', 'TransactionCode');
+  const transactionCode = field('invoice_txn_type_code', 'TransactionCode');
+  const transactionType = field('InvoiceTransactionTypeDisplayName') ||
+    (transactionCode === '' ? '' : String(transactionCode).padStart(8, '0'));
   const top = TITLE_Y - 14;
   const leftX = MARGIN + 2;
   const rightX = 553;
@@ -190,11 +193,11 @@ const drawHeader = (page, { details, invoiceNumber, currency, title, headerField
   const invoiceBottom = drawFields(page, [
     ['Invoice Number', invoiceNumber, 8],
     ['Invoice Issue Date', formatDate(field('invoice_issue_date', 'InvoiceIssueDate')), 16],
-    ['Invoice Type Code', field('invoice_type_code')],
+    ['Invoice Type', field('InvoiceTypeDisplayName', 'invoice_type_code')],
     ['Invoice Currency Code', currency],
     ['VAT Currency Code', field('tax_account_currency')],
     ['Payment Due Date', formatDate(field('payment_due_date', 'InvoicePaymentDueDate'))],
-    ['Invoice Transaction Type Code', transactionType === '' ? '' : String(transactionType).padStart(8, '0'), 8],
+    ['Invoice Transaction Type', transactionType, 8],
     ['UUID', field('unique_identifier_no', 'UUID')]
   ], rightX, rightWidth, 131, top);
 
@@ -222,7 +225,7 @@ const drawHeader = (page, { details, invoiceNumber, currency, title, headerField
   ], rightX, rightWidth, 131, nextTop - 12);
   page.text('PAYMENT INFORMATION', rightX, otherBottom - 12, FONT_SIZE, 'F2', INK);
   const paymentBottom = drawFields(page, [
-    ['Payment Mode', field('payment_means_type_code', 'PaymentType', 'payment_means_text')],
+    ['Payment Mode', field('PaymentTypeDisplayName', 'payment_means_type_code', 'PaymentType', 'payment_means_text')],
     ["Supplier's Bank Account Number", field('payment_account_id')],
     ['Payment Terms', field('payment_terms')]
   ], rightX, rightWidth, 131, otherBottom - 32);
@@ -328,7 +331,8 @@ const drawSummary = (page, top, totals, vatBreakdown, addPage) => {
   y = vatHeader();
   for (const row of vatBreakdown) {
     const cells = wrapCells(page, vatColumns, [
-      row.categoryId, formatNumber(row.taxableAmount), formatNumber(row.percent), formatNumber(row.taxAmount)
+      firstValue(row.categoryDisplayName, row.categoryId),
+      formatNumber(row.taxableAmount), formatNumber(row.percent), formatNumber(row.taxAmount)
     ]);
     const height = Math.max(13, Math.max(...cells.map((cell) => cell.length)) * LINE_HEIGHT + 4);
     if (y - height < CONTENT_BOTTOM) {
@@ -372,8 +376,9 @@ const buildCommercialInvoicePages = (createPage, {
   lineItems.forEach((line, index) => {
     const cells = wrapCells(page, columns, [
       index + 1, firstValue(line.name), firstValue(line.desc), formatNumber(line.qty, 3, 6),
-      firstValue(line.unitName), formatNumber(line.netPrice), formatNumber(line.lineNet),
-      formatNumber(line.lineAllowAmount), formatNumber(line.lineChargeAmount), firstValue(line.taxCat),
+      firstValue(line.unitDisplayName, line.unitName), formatNumber(line.netPrice), formatNumber(line.lineNet),
+      formatNumber(line.lineAllowAmount), formatNumber(line.lineChargeAmount),
+      firstValue(line.taxCatDisplayName, line.taxCat),
       formatNumber(line.taxRate), formatNumber(line.vatAmntAED), formatNumber(line.lineAmntAED)
     ]);
     const lines = Math.max(...cells.map((cell) => cell.length));

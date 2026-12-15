@@ -1,4 +1,5 @@
 const db = require("../db");
+const invoicePdfDisplayFields = require("./invoicePdfDisplayFields");
 const { sqlInt } = require("../utils/sqlCompatibility");
 const CREDIT_NOTE_DOC_TYPE = 1;
 const INVOICE_TABLE = "E_Invoicing";
@@ -320,6 +321,7 @@ const getCreditNoteDetails = async (invNumber) => {
     const result = await db.queryUnsafe(`
         SELECT
             ${INVOICE_DETAIL_FIELDS},
+            ${invoicePdfDisplayFields},
             q.Status,
             q.IsSent,
             q.IsReceived,

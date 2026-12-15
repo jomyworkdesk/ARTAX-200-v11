@@ -170,11 +170,13 @@ const createPurchaseInvoicePdf = (target) => {
     desc: row.item_description,
     qty: row.invoiced_qty,
     unitName: row.invoiced_qty_uom_code,
+    unitDisplayName: row.UnitDisplayName,
     netPrice: row.item_net_price,
     lineNet: row.invoice_line_net_amt,
     lineAllowAmount: row.line_allow_amount,
     lineChargeAmount: row.line_charge_amount,
     taxCat: row.item_vat_cat_code,
+    taxCatDisplayName: row.ItemVatCategoryDisplayName,
     taxRate: row.item_vat_rate,
     vatAmntAED: row.vat_line_amt_aed,
     lineAmntAED: row.invoice_line_amt_aed
