@@ -180,6 +180,11 @@ const getErrorMailTheme = (errorRow = {}) => {
 const buildValidationErrorMailHtml = (errorRow) => {
     const applicationUrl = normalizeApplicationUrl(appConfig.mail.applicationUrl);
     const theme = getErrorMailTheme(errorRow);
+    const messageHtml = errorRow.validationErrors?.length
+        ? `<ul style="margin:0;padding-left:20px;">${errorRow.validationErrors
+            .map(({ message }) => `<li style="margin-bottom:6px;">${escapeHtml(message)}</li>`)
+            .join("")}</ul>`
+        : `<div style="white-space:pre-wrap;">${displayValue(errorRow.Error)}</div>`;
     const cta = applicationUrl
         ? `<a href="${escapeHtml(applicationUrl)}" style="display:inline-block;background:${theme.ctaColor};border-radius:7px;color:#ffffff;font-size:15px;font-weight:700;line-height:22px;padding:13px 28px;text-decoration:none;">View in ARTAX&nbsp;&nbsp;&gt;</a>`
         : "";
@@ -231,7 +236,7 @@ const buildValidationErrorMailHtml = (errorRow) => {
               </div>
               <div style="margin:20px 0 18px;border:1px solid ${theme.messageBorder};border-radius:8px;background:${theme.messageBg};color:#1f2937;font-size:15px;line-height:24px;padding:14px 18px;">
                 <div style="font-weight:700;color:${theme.messageTitleColor};margin-bottom:8px;">${escapeHtml(theme.title)} Message</div>
-                <div style="white-space:pre-wrap;">${displayValue(errorRow.Error)}</div>
+                ${messageHtml}
               </div>
               <div style="text-align:center;padding:0 0 18px;">${cta}</div>
             </div>
@@ -259,7 +264,9 @@ const buildValidationErrorMailText = (errorRow) => [
     `Created At: ${rawTextValue(errorRow.CreatedAt)}`,
     "",
     `${getErrorMailTheme(errorRow).title} Message:`,
-    errorRow.Error || "-"
+    errorRow.validationErrors?.length
+        ? errorRow.validationErrors.map(({ message }) => `• ${message}`).join("\n")
+        : errorRow.Error || "-"
 ].join("\n");
 
 const sendInvoiceValidationErrorMail = async (errorRow) => {

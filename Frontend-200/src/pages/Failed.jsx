@@ -505,7 +505,15 @@ const Errors = () => {
                           </button>
                           {isExpanded && (
                             <div className="response-log-message">
-                              {log.responseMessage || 'No response message'}
+                              {log.validationErrors?.length ? (
+                                <ul className="response-validation-errors">
+                                  {log.validationErrors.map(({ code, message }) => (
+                                    <li key={code}>{message}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                log.responseMessage || 'No response message'
+                              )}
                             </div>
                           )}
                         </div>

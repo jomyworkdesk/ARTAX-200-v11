@@ -67,6 +67,18 @@ const insertValidationError = async ({
     return rows[0]?.Id || null;
 };
 
+const getErrorMessagesByCodes = async (codes) => {
+    if (!codes.length) return [];
+
+    const parameters = codes.map((_, index) => `@p${index}`).join(", ");
+    const normalizedCode = "LOWER(LTRIM(RTRIM(REPLACE(REPLACE([Code], '[', ''), ']', ''))))";
+    return db.queryStatement(`
+        SELECT ${normalizedCode} AS [code], [Message] AS [message]
+        FROM [EM_ErrorCode]
+        WHERE ${normalizedCode} IN (${parameters})
+    `, codes);
+};
+
 const getMailRecipients = async () => {
     const rows = await db.query`
         SELECT TOP (1)
@@ -109,6 +121,7 @@ const markMailFailure = async ({ id, providerMessageId }) => {
 
 module.exports = {
     insertValidationError,
+    getErrorMessagesByCodes,
     getMailRecipients,
     markMailSuccess,
     markMailFailure

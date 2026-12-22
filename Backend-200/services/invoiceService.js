@@ -5,6 +5,7 @@ const { requestAccessToken } = require("./taxillaService");
 const { getPurchaseInvoiceXml } = require("./purchaseDownloadService");
 const { buildInvoiceXml } = require("./ublInvoiceXmlBuilder");
 const { sendInvoiceValidationErrorMail } = require("./invoiceValidationErrorMailerService");
+const { resolveValidationErrors } = require("./invoiceValidationMessages");
 
 class InvoiceXmlValidationError extends Error {
     constructor(message, details = []) {
@@ -410,8 +411,15 @@ const getFailedInvoiceErrors = async (fromDate, toDate) =>
     invoiceRepository.getFailedInvoiceErrors(fromDate, toDate);
 const getArtaxInvoiceErrors = async (fromDate, toDate) =>
     invoiceRepository.getArtaxInvoiceErrors(fromDate, toDate);
-const getInvoiceResponseLogs = async (invNumber) =>
-    invoiceRepository.getInvoiceResponseLogs(invNumber);
+
+const getInvoiceResponseLogs = async (invNumber) => {
+    const logs = await invoiceRepository.getInvoiceResponseLogs(invNumber);
+    const errorsByLog = await resolveValidationErrors(logs.map((log) => log.responseMessage));
+    return logs.map((log, index) =>
+        errorsByLog[index].length ? { ...log, validationErrors: errorsByLog[index] } : log
+    );
+};
+
 const getArtaxErrorsResponse = async (invNumber) =>
     invoiceRepository.getArtaxErrorsResponse(invNumber);
 const getInvoiceDetails = async (invNumber) =>

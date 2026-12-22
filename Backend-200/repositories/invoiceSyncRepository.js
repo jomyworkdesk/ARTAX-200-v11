@@ -35,7 +35,7 @@ const buildInvoiceUdfApply = (fields) => {
 
 const normalizeAutoIndex = (value) => {
     const autoIndex = Number(value);
-    return Number.isFinite(autoIndex) ? autoIndex : null;
+    return Number.isFinite(autoIndex) && autoIndex > 0 ? autoIndex : null;
 };
 
 const buildDocFilter = (documents) =>
@@ -48,7 +48,7 @@ const buildDocFilter = (documents) =>
         .map((doc) => {
             const autoIndex = normalizeAutoIndex(doc.AutoIndex);
             const invNumber = String(doc.InvNumber).replace(/'/g, "''");
-            const docType = Number(doc.DocType);
+            const docType = doc.DocType == null || doc.DocType === "" ? null : Number(doc.DocType);
 
             if (autoIndex !== null) {
                 return `(I.AutoIndex = ${autoIndex})`;
@@ -414,15 +414,18 @@ const upsertInvoiceRow = async (client = db, row) => {
     const lineChargeIndicator = hasLineAllowance ? false : null;
     const lineAllowReason = hasLineAllowance ? row.LineAllowReason : null;
 
+    // Reuse older invoice lines that do not have a Sage AutoIndex yet.
     await client.execute`
         IF EXISTS (
             SELECT 1 FROM E_Invoicing WITH (UPDLOCK, HOLDLOCK)
-            WHERE InvoiceLineid = ${row.InvoiceLineIdentifier}
-               OR invoice_line_id = ${row.InvoiceLineIdentifier}
+            WHERE (AutoIndex = ${row.ReferenceNumber} OR AutoIndex IS NULL OR AutoIndex = 0)
+              AND (InvoiceLineid = ${row.InvoiceLineIdentifier}
+                   OR invoice_line_id = ${row.InvoiceLineIdentifier})
         )
         BEGIN
             UPDATE E_Invoicing
-            SET invoice_issue_date = ${row.InvoiceIssueDate},
+            SET AutoIndex = ${row.ReferenceNumber},
+                invoice_issue_date = ${row.InvoiceIssueDate},
                 vat_tax_point_date = ${row.InvoiceIssueDate},
                 actual_delivery_date = ${row.ActualDeliveryDate},
                 deliver_to_addr_line1 = ${row.DeliverToAddrLine1},
@@ -562,13 +565,14 @@ const upsertInvoiceRow = async (client = db, row) => {
                 DocType = ${row.DocType},
                 EInvoiceType = ${row.EInvoiceType},
                 updated_at = GETDATE()
-            WHERE InvoiceLineid = ${row.InvoiceLineIdentifier}
-               OR invoice_line_id = ${row.InvoiceLineIdentifier}
+            WHERE (AutoIndex = ${row.ReferenceNumber} OR AutoIndex IS NULL OR AutoIndex = 0)
+              AND (InvoiceLineid = ${row.InvoiceLineIdentifier}
+                   OR invoice_line_id = ${row.InvoiceLineIdentifier})
         END
         ELSE
         BEGIN
             INSERT INTO E_Invoicing (
-                unique_identifier_no,
+                AutoIndex,
                 invoice_issue_date,
                 vat_tax_point_date,
                 actual_delivery_date,

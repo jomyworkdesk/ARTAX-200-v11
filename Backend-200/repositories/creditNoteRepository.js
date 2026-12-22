@@ -189,7 +189,7 @@ const getCreditNotesByType = async (type, fromDate, toDate) => {
     const dateFilter = buildCreditNoteDateFilter(fromDate, toDate, "e");
     const selectSummary = `
                 e.invoice_no AS InvoiceNumber,
-                MAX(e.unique_identifier_no) AS AutoIndex,
+                MAX(e.AutoIndex) AS AutoIndex,
                 MAX(e.invoice_issue_date) AS InvoiceIssueDate,
                 CONVERT(varchar(19), MAX(e.created_at), 120) AS CreatedAt,
                 MAX(COALESCE(e.buyer_name, '')) AS Customer,

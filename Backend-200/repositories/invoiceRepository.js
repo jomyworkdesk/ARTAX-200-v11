@@ -275,7 +275,7 @@ const getInvoicesByType = async (type, fromDate, toDate, docType = INVOICE_DOC_T
         return db.queryUnsafe(`
             SELECT
                 e.invoice_no AS InvoiceNumber,
-                MAX(e.unique_identifier_no) AS AutoIndex,
+                MAX(e.AutoIndex) AS AutoIndex,
                 MAX(COALESCE(q.QueueID, 0)) AS QueueID,
                 MAX(e.invoice_issue_date) AS InvoiceIssueDate,
                 CONVERT(varchar(19), MAX(e.created_at), 120) AS CreatedAt,
@@ -304,7 +304,7 @@ ${OUTBOUND_TRANSACTION_JOIN}
         return db.queryUnsafe(`
             SELECT
                 e.invoice_no AS InvoiceNumber,
-                MAX(e.unique_identifier_no) AS AutoIndex,
+                MAX(e.AutoIndex) AS AutoIndex,
                 MAX(COALESCE(q.QueueID, 0)) AS QueueID,
                 MAX(e.invoice_issue_date) AS InvoiceIssueDate,
                 CONVERT(varchar(19), MAX(e.created_at), 120) AS CreatedAt,
@@ -335,7 +335,7 @@ ${OUTBOUND_TRANSACTION_JOIN}
             SELECT
                 MAX(e.invoice_txn_type_code) AS EINVOICETYPE,
                 e.invoice_no AS InvNumber,
-                MAX(e.unique_identifier_no) AS AutoIndex,
+                MAX(e.AutoIndex) AS AutoIndex,
                 MAX(e.invoice_issue_date) AS InvDate,
                 CONVERT(varchar(19), MAX(e.created_at), 120) AS CreatedAt,
                 MAX(COALESCE(e.buyer_name, '')) AS BUYER_NAME,
@@ -359,7 +359,7 @@ ${OUTBOUND_TRANSACTION_JOIN}
     return db.queryUnsafe(`
         SELECT
             e.invoice_no AS InvoiceNumber,
-            MAX(e.unique_identifier_no) AS AutoIndex,
+            MAX(e.AutoIndex) AS AutoIndex,
             MAX(COALESCE(q.QueueID, 0)) AS QueueID,
             MAX(e.invoice_issue_date) AS InvoiceIssueDate,
             CONVERT(varchar(19), MAX(e.created_at), 120) AS CreatedAt,

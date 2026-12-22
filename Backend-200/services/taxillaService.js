@@ -4,6 +4,7 @@ const responseRepository = require("../repositories/eInvoiceResponseRepository")
 const queueRepository = require("../repositories/eInvoiceQueueRepository");
 const errorRepository = require("../repositories/eInvoiceErrorRepository");
 const { sendInvoiceValidationErrorMail } = require("./invoiceValidationErrorMailerService");
+const { resolveValidationErrors } = require("./invoiceValidationMessages");
 
 const TAXILLA_TOKEN_URL = process.env.TAXILLA_TOKEN_URL;
 const TAXILLA_OUTBOUND_URL = process.env.TAXILLA_OUTBOUND_URL;
@@ -116,7 +117,7 @@ const fetchTaxilla = async (url, options, label) => {
 
 const normalizeKey = (key) => String(key).replace(/[_\-\s]/g, "").toLowerCase();
 
-const findValue = (source, aliases) => {
+const findField = (source, aliases) => {
     if (!source || typeof source !== "object") return null;
 
     const normalizedAliases = aliases.map(normalizeKey);
@@ -128,7 +129,7 @@ const findValue = (source, aliases) => {
 
         for (const [key, value] of Object.entries(current)) {
             if (normalizedAliases.includes(normalizeKey(key))) {
-                return value;
+                return { parent: current, key, value };
             }
 
             if (value && typeof value === "object") {
@@ -138,6 +139,11 @@ const findValue = (source, aliases) => {
     }
 
     return null;
+};
+
+const findValue = (source, aliases) => {
+    const field = findField(source, aliases);
+    return field ? field.value : null;
 };
 
 const getTokenField = (data, aliases) => findValue(data, aliases);
@@ -360,6 +366,7 @@ const isValidationErrorStatus = (status) =>
 const sendValidationErrorNotification = async ({
     instanceIdentifier,
     invNumber,
+    responseMessage,
     docType
 }) => {
     const details = await responseRepository.getValidationErrorNotificationDetails({
@@ -384,7 +391,12 @@ const sendValidationErrorNotification = async ({
     });
 
     try {
-        const mailResult = await sendInvoiceValidationErrorMail(details);
+        const [responseErrors, detailErrors] = await resolveValidationErrors([responseMessage, details.Error]);
+        const mailResult = await sendInvoiceValidationErrorMail({
+            ...details,
+            Error: details.Error || responseMessage,
+            validationErrors: responseErrors.length ? responseErrors : detailErrors
+        });
         if (!mailResult.delivered) {
             const error = new Error(`Validation error mail was not delivered to ${mailResult.to}`);
             error.providerMessageId = mailResult.messageId;
@@ -455,6 +467,14 @@ const sendXmlWithToken = async ({ xml, token, createdBy, invNumber, docType }) =
     }, "Taxilla outbound");
 
     const data = await parseResponseBody(response);
+    const statusField = response.ok ? findField(data, ["status"]) : null;
+    if (
+        typeof statusField?.value === "string" &&
+        statusField.value.trim().toUpperCase() === "BYPASSED"
+    ) {
+        statusField.parent[statusField.key] = "SUCCESS";
+    }
+
     const responseLog = buildResponseLogPayload({
         body: data,
         response,
@@ -481,6 +501,7 @@ const sendXmlWithToken = async ({ xml, token, createdBy, invNumber, docType }) =
             return sendValidationErrorNotification({
                 instanceIdentifier: persistedResponseLog.instanceIdentifier,
                 invNumber: invNumber || extractInvoiceNumberFromXml(xml),
+                responseMessage: persistedResponseLog.responseMessage,
                 docType
             });
         });
