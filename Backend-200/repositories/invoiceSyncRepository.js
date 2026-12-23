@@ -277,7 +277,7 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             END AS BuyerCountrySubdivision,
             CC.Value AS BuyerCountry,
             C.[Tax_Number] AS BuyerVatId,
-            'VAT' AS BuyerTaxSchemeCode,
+            C.[ulARTaxScheme] AS BuyerTaxSchemeCode,
             C.Name AS BuyerName,
             C.[ucARTradeLicense] AS BuyerLegalRegistrationId,
             EEA.Value AS BuyerLegalSchemeId,
