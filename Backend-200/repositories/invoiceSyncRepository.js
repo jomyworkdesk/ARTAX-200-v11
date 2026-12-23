@@ -271,12 +271,18 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             C.Post3 AS BuyerAddressline3,
             C.Post4 AS BuyerCity,
             C.Post5 AS BuyerPostCode,
-            ST.Value AS BuyerCountrySubdivision,
+            CASE
+                WHEN C.[ulARCountrySubdivision] = 'OTHER' THEN C.[ucARDeliveryState]
+                ELSE ST.Value
+            END AS BuyerCountrySubdivision,
             CC.Value AS BuyerCountry,
             C.[Tax_Number] AS BuyerVatId,
             'VAT' AS BuyerTaxSchemeCode,
             C.Name AS BuyerName,
+            C.[ucARTradeLicense] AS BuyerLegalRegistrationId,
             EEA.Value AS BuyerLegalSchemeId,
+            C.[ucARAuthorityName] AS BuyerAuthorityName,
+            C.[ulARLegalRegistrationType] AS BuyerLegalRegistrationType,
             C.Contact_Person AS BuyerContactPoint,
             C.Telephone AS BuyerContactPhone,
             C.EMail AS BuyerContactEmail,
@@ -316,7 +322,8 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
         LEFT JOIN EM_CurrencyCode_ISO4217 CUR ON CUR.MAPPED = I.ForeignCurrencyID
         LEFT JOIN Client C ON C.DCLink = I.AccountID
         LEFT JOIN EM_ElectronicAddressScheme_Ces EEA ON C.ulARSchemeIdentifier = EEA.Mapped
-        LEFT JOIN EM_State ST ON C.[ulARCountrySubdivision] = ST.Mapping
+        LEFT JOIN EM_State ST ON C.[ulARCountrySubdivision] <> 'OTHER'
+            AND C.[ulARCountrySubdivision] = ST.Mapping
         LEFT JOIN EM_CountryCode CC ON C.ulARCountryCode = CC.Mapped
         LEFT JOIN EM_PaymentTypeCode PT ON UDF.ulIDSOrdPaymentmode = PT.Mapped
         LEFT JOIN [EM_GoodsServiceType] GST ON GST.Mapped = CASE WHEN I.DocType = 1 THEN UDF.[ulIDCrnRcmType] ELSE UDF.[ulIDSOrdRcmType] END
@@ -470,7 +477,10 @@ const upsertInvoiceRow = async (client = db, row) => {
                 buyer_country_code = ${row.BuyerCountry},
                 buyer_vat_id = ${row.BuyerVatId},
                 buyer_tax_scheme_code = ${row.BuyerTaxSchemeCode},
+                buyer_legal_reg_id = ${row.BuyerLegalRegistrationId},
                 buyer_legal_scheme_id = ${row.BuyerLegalSchemeId},
+                buyer_authority_name = ${row.BuyerAuthorityName},
+                buyer_legal_reg_type = ${row.BuyerLegalRegistrationType},
                 buyer_contact_point = ${row.BuyerContactPoint},
                 buyer_contact_phone = ${row.BuyerContactPhone},
                 buyer_contact_email = ${row.BuyerContactEmail},
@@ -618,7 +628,10 @@ const upsertInvoiceRow = async (client = db, row) => {
                 buyer_country_code,
                 buyer_vat_id,
                 buyer_tax_scheme_code,
+                buyer_legal_reg_id,
                 buyer_legal_scheme_id,
+                buyer_authority_name,
+                buyer_legal_reg_type,
                 buyer_contact_point,
                 buyer_contact_phone,
                 buyer_contact_email,
@@ -762,7 +775,10 @@ const upsertInvoiceRow = async (client = db, row) => {
                 ${row.BuyerCountry},
                 ${row.BuyerVatId},
                 ${row.BuyerTaxSchemeCode},
+                ${row.BuyerLegalRegistrationId},
                 ${row.BuyerLegalSchemeId},
+                ${row.BuyerAuthorityName},
+                ${row.BuyerLegalRegistrationType},
                 ${row.BuyerContactPoint},
                 ${row.BuyerContactPhone},
                 ${row.BuyerContactEmail},
