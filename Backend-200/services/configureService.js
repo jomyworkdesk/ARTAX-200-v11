@@ -317,16 +317,24 @@ const getUnitMapping = async () => {
         };
     });
 
-    const unmappedDropdownOptions = emUnits
-        .filter(em => (!em.Mapped || em.Mapped === 0) && em.AutoIndex !== 0)
-        .map(em => ({
-            AutoIndex: em.AutoIndex,
-            DisplayName: em.DisplayName
-        }));
+    const dropdownOptionsByValue = new Map();
+    for (const em of emUnits) {
+        const value = String(em.Value ?? '').trim();
+        if (!value || em.AutoIndex === 0) continue;
+
+        const existing = dropdownOptionsByValue.get(value);
+        if (!existing || em.AutoIndex < existing.AutoIndex) {
+            dropdownOptionsByValue.set(value, {
+                AutoIndex: em.AutoIndex,
+                DisplayName: em.DisplayName,
+                Value: value
+            });
+        }
+    }
 
     return {
         tableData,
-        dropdownOptions: unmappedDropdownOptions,
+        dropdownOptions: [...dropdownOptionsByValue.values()],
         allEMUnits: emUnits
     };
 };
@@ -788,28 +796,35 @@ const getVatMapping = async () => {
     const vat = await configureRepo.getVat();
     const emVat = await configureRepo.getEMVat();
 
+    const dropdownOptionsByValue = new Map();
+    for (const category of emVat) {
+        const value = String(category.Value ?? '').trim();
+        if (!value || category.AutoIndex === 0 || dropdownOptionsByValue.has(value)) continue;
+
+        dropdownOptionsByValue.set(value, {
+            AutoIndex: category.AutoIndex,
+            DisplayName: joinLabelParts(category.DisplayName, category.Description),
+            Value: value
+        });
+    }
+
     const tableData = vat.map(v => {
         const mapping = emVat.find(em => em.Mapped === v.idTaxRate);
+        const mappedOption = mapping && dropdownOptionsByValue.get(String(mapping.Value ?? '').trim());
         return {
             slNo: v.idTaxRate,
             id: v.idTaxRate,
             description: joinLabelParts(v.Description, v.TaxRate),
             status: mapping ? true : false,
             mappedTo: mapping ? mapping.AutoIndex : null,
+            mappedOptionId: mappedOption?.AutoIndex ?? null,
             mappedDisplayName: mapping ? joinLabelParts(mapping.DisplayName, mapping.Description) : null
         };
     });
 
-    const unmappedDropdownOptions = emVat
-        .filter(em => (!em.Mapped || em.Mapped === 0) && em.AutoIndex !== 0)
-        .map(em => ({
-            AutoIndex: em.AutoIndex,
-            DisplayName: joinLabelParts(em.DisplayName, em.Description)
-        }));
-
     return {
         tableData,
-        dropdownOptions: unmappedDropdownOptions,
+        dropdownOptions: Array.from(dropdownOptionsByValue.values()),
         allEMVat: emVat.map(em => ({
             ...em,
             DisplayName: joinLabelParts(em.DisplayName, em.Description)

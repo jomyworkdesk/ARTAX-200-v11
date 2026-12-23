@@ -493,17 +493,30 @@ const updateEMUnitMapping = async (mappings) => {
     return runInTransaction(async (tx) => {
         for (const mapping of validMappings) {
             await tx.execute`
-                UPDATE [EM_UnitOfMeasure_UNECE]
-                SET [Mapped] = 0
-                WHERE [Mapped] = ${mapping.Mapped}
-            `;
-        }
+                IF ${mapping.AutoIndex} = 0 OR EXISTS (
+                    SELECT [Value], [DisplayName], [IsActive]
+                    FROM [EM_UnitOfMeasure_UNECE]
+                    WHERE [AutoIndex] = ${mapping.AutoIndex}
 
-        for (const mapping of validMappings.filter((item) => item.AutoIndex !== 0)) {
-            await tx.execute`
-                UPDATE [EM_UnitOfMeasure_UNECE]
-                SET [Mapped] = ${mapping.Mapped}
-                WHERE [AutoIndex] = ${mapping.AutoIndex}
+                    EXCEPT
+
+                    SELECT [Value], [DisplayName], [IsActive]
+                    FROM [EM_UnitOfMeasure_UNECE] WITH (UPDLOCK, HOLDLOCK)
+                    WHERE [Mapped] = ${mapping.Mapped}
+                )
+                BEGIN
+                    UPDATE [EM_UnitOfMeasure_UNECE] WITH (UPDLOCK, HOLDLOCK)
+                    SET [Mapped] = NULL,
+                        [ModifiedDate] = GETDATE()
+                    WHERE [Mapped] = ${mapping.Mapped};
+
+                    INSERT INTO [EM_UnitOfMeasure_UNECE]
+                        ([Mapped], [Value], [DisplayName], [IsActive], [CreatedDate], [ModifiedDate])
+                    SELECT ${mapping.Mapped}, [Value], [DisplayName], [IsActive], GETDATE(), GETDATE()
+                    FROM [EM_UnitOfMeasure_UNECE]
+                    WHERE [AutoIndex] = ${mapping.AutoIndex}
+                      AND [AutoIndex] <> 0;
+                END;
             `;
         }
 
@@ -959,30 +972,67 @@ const getVat = async () =>
 
 const getEMVat = async () =>
     db.query`
-        SELECT [AutoIndex], [Mapped], [DisplayName], [Description], [ModifiedDate]
+        SELECT [AutoIndex], [Mapped], [Value], [DisplayName], [Description], [ModifiedDate]
         FROM [EM_VATCategoryCode]
+        ORDER BY [AutoIndex]
     `;
 
 const updateEMVatMapping = async (mappings) => {
-    const validMappings = mappings.filter((mapping) =>
-        Number.isInteger(mapping.Mapped)
-    );
+    const validMappings = mappings.filter(({ Mapped, AutoIndex }) =>
+        Number.isInteger(Mapped) && Mapped > 0 && Number.isInteger(AutoIndex) && AutoIndex >= 0
+    ).sort((a, b) => a.Mapped - b.Mapped);
+    if (!validMappings.length) return true;
+
+    const columns = (await getTableColumns('EM_VATCategoryCode')).map(name => name.toLowerCase());
+    const fields = ['Value', 'DisplayName', 'Description'];
+    if (columns.includes('isactive')) fields.push('IsActive');
+    const fieldSql = fields.map(quoteIdentifier).join(', ');
+    const hasCreatedDate = columns.includes('createddate');
 
     return runInTransaction(async (tx) => {
-        for (const mapping of validMappings) {
-            await tx.execute`
-                UPDATE [EM_VATCategoryCode]
-                SET [Mapped] = 0
-                WHERE [Mapped] = ${mapping.Mapped}
-            `;
-        }
+        for (const { Mapped, AutoIndex } of validMappings) {
+            const currentMappings = await tx.queryStatement(`
+                SELECT [AutoIndex], ${fieldSql}
+                FROM [EM_VATCategoryCode] WITH (UPDLOCK, HOLDLOCK)
+                WHERE [Mapped] = @p0
+                ORDER BY [AutoIndex]
+            `, [Mapped]);
 
-        for (const mapping of validMappings.filter((item) => item.AutoIndex !== 0)) {
-            await tx.execute`
-                UPDATE [EM_VATCategoryCode]
-                SET [Mapped] = ${mapping.Mapped}
-                WHERE [AutoIndex] = ${mapping.AutoIndex}
-            `;
+            let retainedMapping;
+            if (AutoIndex !== 0) {
+                const [selectedCategory] = await tx.queryStatement(`
+                    SELECT ${fieldSql}
+                    FROM [EM_VATCategoryCode] WITH (HOLDLOCK)
+                    WHERE [AutoIndex] = @p0
+                `, [AutoIndex]);
+                if (!selectedCategory) {
+                    throw new Error('The selected VAT category was not found.');
+                }
+
+                const [currentMapping] = currentMappings;
+                if (currentMapping && fields.every(field => currentMapping[field] === selectedCategory[field])) {
+                    retainedMapping = currentMapping;
+                }
+            }
+
+            if (currentMappings.length > (retainedMapping ? 1 : 0)) {
+                await tx.execute`
+                    UPDATE [EM_VATCategoryCode]
+                    SET [Mapped] = NULL, [ModifiedDate] = GETDATE()
+                    WHERE [Mapped] = ${Mapped}
+                      AND [AutoIndex] <> ${retainedMapping?.AutoIndex ?? 0}
+                `;
+            }
+
+            if (AutoIndex !== 0 && !retainedMapping) {
+                await tx.executeStatement(`
+                    INSERT INTO [EM_VATCategoryCode]
+                        ([Mapped], ${fieldSql}, [ModifiedDate]${hasCreatedDate ? ', [CreatedDate]' : ''})
+                    SELECT @p0, ${fieldSql}, GETDATE()${hasCreatedDate ? ', GETDATE()' : ''}
+                    FROM [EM_VATCategoryCode]
+                    WHERE [AutoIndex] = @p1
+                `, [Mapped, AutoIndex]);
+            }
         }
 
         return true;

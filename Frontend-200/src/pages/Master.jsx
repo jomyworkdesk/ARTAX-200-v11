@@ -110,7 +110,6 @@ const Configure = () => {
   // VAT Master
   const [vatTableData, setVatTableData] = useState([]);
   const [vatDropdownOptions, setVatDropdownOptions] = useState([]);
-  const [allVatOptions, setAllVatOptions] = useState([]);
   const [isVatEditing, setIsVatEditing] = useState(false);
   const [vatSelections, setVatSelections] = useState({});
 
@@ -427,12 +426,17 @@ const Configure = () => {
       const result = await response.json();
       if (result.success) {
         setVatTableData(result.data.tableData);
-        setVatDropdownOptions(result.data.dropdownOptions);
-        setAllVatOptions(result.data.allEMVat || []);
+        setVatDropdownOptions([
+          { value: 'none', label: 'None' },
+          ...result.data.dropdownOptions.map(option => ({
+            value: option.AutoIndex,
+            label: option.DisplayName
+          }))
+        ]);
         const initialSelections = {};
         result.data.tableData.forEach(item => {
-          if (item.mappedTo) {
-            initialSelections[item.id] = item.mappedTo;
+          if (item.mappedOptionId) {
+            initialSelections[item.id] = item.mappedOptionId;
           }
         });
         setVatSelections(initialSelections);
@@ -1058,10 +1062,12 @@ const Configure = () => {
 
   const saveVatMapping = async () => {
     try {
-      const mappings = Object.keys(vatSelections).map(id => ({
-        AutoIndex: vatSelections[id] || 0,
-        Mapped: parseInt(id, 10)
-      }));
+      const mappings = vatTableData
+        .filter(row => (vatSelections[row.id] ?? null) !== row.mappedOptionId)
+        .map(row => ({
+          AutoIndex: vatSelections[row.id] ?? 0,
+          Mapped: parseInt(row.id, 10)
+        }));
 
       const response = await apiFetch(`${CONFIGURE_API_URL}/vat-mapping`, {
         method: 'PUT',
@@ -1070,8 +1076,8 @@ const Configure = () => {
       });
       const result = await response.json();
       if (result.success) {
+        await fetchVatMapping();
         setIsVatEditing(false);
-        fetchVatMapping();
       }
     } catch (error) {
       console.error('Error saving VAT mapping:', error);
@@ -1108,6 +1114,18 @@ const Configure = () => {
     if (currentSelection === null || currentSelection === undefined) return null;
     if (currentSelection === 0) return options.find(o => o.value === 'none') || null;
     return options.find(o => o.value === currentSelection) || null;
+  };
+
+  const getUnitSelectProps = (currentSelection) => {
+    const selectedUnit = allUnitOptions.find(unit => unit.AutoIndex === currentSelection);
+    const selectedCode = String(selectedUnit?.Value ?? '').trim();
+    const value = selectedUnit ? { value: selectedUnit.AutoIndex, label: selectedUnit.DisplayName } : null;
+    const options = unitDropdownOptions.map(unit => {
+      if (value && unit.Value === selectedCode) return value;
+      return { value: unit.AutoIndex, label: unit.DisplayName };
+    });
+
+    return { options: [{ value: 'none', label: 'None' }, ...options], value };
   };
 
   // Custom styles for react-select
@@ -2430,8 +2448,7 @@ const Configure = () => {
                       <td>
                         {isUnitEditing ? (
                           <Select
-                            options={getSelectOptions(unitDropdownOptions, unitSelections[row.id], unitSelections, allUnitOptions)}
-                            value={getSelectValue(unitSelections[row.id], getSelectOptions(unitDropdownOptions, unitSelections[row.id], unitSelections, allUnitOptions))}
+                            {...getUnitSelectProps(unitSelections[row.id])}
                             onChange={(option) => handleUnitSelectionChange(row.id, option)}
                             isClearable={true}
                             isSearchable={true}
@@ -2497,15 +2514,17 @@ const Configure = () => {
                       <td>{index + 1}</td>
                       <td>{row.description}</td>
                       <td>
-                        <span className={`status-badge ${row.status || vatSelections[row.id] ? 'mapped' : 'not-mapped'}`}>
-                          {row.status || vatSelections[row.id] ? 'Mapped' : 'Not Mapped'}
+                        <span className={`status-badge ${vatSelections[row.id] ? 'mapped' : 'not-mapped'}`}>
+                          {vatSelections[row.id] ? 'Mapped' : 'Not Mapped'}
                         </span>
                       </td>
                       <td>
                         {isVatEditing ? (
                           <Select
-                            options={getSelectOptions(vatDropdownOptions, vatSelections[row.id], vatSelections, allVatOptions)}
-                            value={getSelectValue(vatSelections[row.id], getSelectOptions(vatDropdownOptions, vatSelections[row.id], vatSelections, allVatOptions))}
+                            options={vatDropdownOptions}
+                            value={row.mappedOptionId && vatSelections[row.id] === row.mappedOptionId
+                              ? { value: row.mappedOptionId, label: row.mappedDisplayName }
+                              : getSelectValue(vatSelections[row.id], vatDropdownOptions)}
                             onChange={(option) => handleVatSelectionChange(row.id, option)}
                             isClearable={true}
                             isSearchable={true}
@@ -2514,7 +2533,7 @@ const Configure = () => {
                             menuPortalTarget={document.body}
                           />
                         ) : (
-                          <span>{row.mappedDisplayName || (vatSelections[row.id] && allVatOptions.find(o => o.AutoIndex === vatSelections[row.id])?.DisplayName) || '-'}</span>
+                          <span>{row.mappedDisplayName || '-'}</span>
                         )}
                       </td>
                     </tr>
