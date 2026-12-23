@@ -225,7 +225,7 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             I.[Address1] AS DeliverToAddrLine1,
             I.[Address2] AS DeliverToAddrLine2,
             I.[Address3] AS DeliverToAddrLine3,
-            I.[Address4] AS DeliverToCity,
+            C.[ucARDeliveryState] AS DeliverToCity,
             I.[Address5] AS DeliverToPostCode,
             CC.Value AS DeliverToCountryCode,
             C.[ucARDeliveryState] AS DeliverToCountrySubdivision,
