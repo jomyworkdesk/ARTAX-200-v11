@@ -349,7 +349,7 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             obj.Value AS ItemSchemeId,
             VIC.Value AS ItemVatCategory,
             VIC.Description AS ItemVatPrice,
-            UOF.Value AS UOMCode,
+            CASE WHEN IL.iUnitsOfMeasureID = 0 THEN 'XZZ' ELSE UOF.Value END AS UOMCode,
             IL.fQtyProcessed AS ProcessedQuantity,
             CASE WHEN I.ForeignCurrencyID <> 0 THEN IL.fUnitPriceExclForeign ELSE IL.fUnitPriceExcl END AS PriceExcl,
             CASE WHEN I.ForeignCurrencyID <> 0 THEN IL.fQtyProcessedLineTotExclForeign ELSE IL.fQtyProcessedLineTotExcl END AS LineNet,
