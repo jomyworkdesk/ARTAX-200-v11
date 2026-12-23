@@ -449,18 +449,10 @@ const getInvoiceTypeMapping = async () => {
     const lookupRows = await configureRepo.getInvoiceTypeLookup();
     const emInvoiceTypes = await configureRepo.getEMInvoiceTypeCodes();
 
-    const lookupOptions = (lookupRows || [])
-        .map((row) => row?.cLookupOptions || '')
-        .join(';');
-
-    const invoiceTypes = lookupOptions
-        .split(';')
-        .map((value) => value.trim())
-        .filter(Boolean);
-
+    const invoiceTypes = [...new Set(splitLookupOptions(lookupRows))];
 
     const tableData = invoiceTypes.map((invoiceType, index) => {
-        const mapping = emInvoiceTypes.find((em) => em.Mapping == invoiceType);
+        const mapping = emInvoiceTypes.find((em) => em.Mapping === invoiceType);
         return {
             slNo: index + 1,
             id: invoiceType,

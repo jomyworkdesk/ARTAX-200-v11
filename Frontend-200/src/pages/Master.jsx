@@ -457,7 +457,7 @@ const Configure = () => {
     //   setMasters(prev => ({ ...prev, accountReceivableMaster: newValue }));
     // } else if (type === 'Account Payable Type Master') {
     //   setMasters(prev => ({ ...prev, accountPayableMaster: newValue }));
-    } else if (type === 'Invoice Type Master') {
+    } else if (type === 'Other Invoice Type Master') {
       setMasters(prev => ({ ...prev, otherInvoiceTypeMaster: newValue }));
     } else if (type === 'Electronic Address Scheme Master') {
       setMasters(prev => ({ ...prev, electronicAddressSchemeMaster: newValue }));
@@ -502,7 +502,7 @@ const Configure = () => {
       //   setMasters(prev => ({ ...prev, accountReceivableMaster: currentValue }));
       // } else if (type === 'Account Payable Type Master') {
       //   setMasters(prev => ({ ...prev, accountPayableMaster: currentValue }));
-      } else if (type === 'Invoice Type Master') {
+      } else if (type === 'Other Invoice Type Master') {
         setMasters(prev => ({ ...prev, otherInvoiceTypeMaster: currentValue }));
       } else if (type === 'Electronic Address Scheme Master') {
         setMasters(prev => ({ ...prev, electronicAddressSchemeMaster: currentValue }));
@@ -1581,7 +1581,7 @@ const Configure = () => {
         </div> */}
 
         {/* OTHER INVOICE TYPE MASTER TABLE */}
-       {/* <div className="configure-card">
+        <div className="configure-card">
           <div className="card-header">
             <h2>Invoice Type Master</h2>
             {masters.otherInvoiceTypeMaster && (
@@ -1599,7 +1599,7 @@ const Configure = () => {
           </div>
 
           <div className="toggle-row">
-            <span>Do you have  Invoice Type?</span>
+            <span>Do you have Invoice Type?</span>
             <button
               className={`toggle-btn ${masters.otherInvoiceTypeMaster ? 'active' : ''}`}
               onClick={() => toggleMaster('Other Invoice Type Master', masters.otherInvoiceTypeMaster)}
@@ -1626,13 +1626,14 @@ const Configure = () => {
                       <td>{index + 1}</td>
                       <td>{row.description}</td>
                       <td>
-                        <span className={`status-badge ${row.status || invoiceTypeSelections[row.id] ? 'mapped' : 'not-mapped'}`}>
-                          {row.status || invoiceTypeSelections[row.id] ? 'Mapped' : 'Not Mapped'}
+                        <span className={`status-badge ${invoiceTypeSelections[row.id] ? 'mapped' : 'not-mapped'}`}>
+                          {invoiceTypeSelections[row.id] ? 'Mapped' : 'Not Mapped'}
                         </span>
                       </td>
                       <td>
                         {invoiceTypeGroupEditing['other'] ? (
                           <Select
+                            hideSelectedOptions
                             options={getSelectOptions(invoiceTypeDropdownOptions, invoiceTypeSelections[row.id], invoiceTypeSelections, allInvoiceTypeOptions)}
                             value={getSelectValue(invoiceTypeSelections[row.id], getSelectOptions(invoiceTypeDropdownOptions, invoiceTypeSelections[row.id], invoiceTypeSelections, allInvoiceTypeOptions))}
                             onChange={(option) => handleInvoiceTypeSelectionChange(row.id, option)}

@@ -633,7 +633,8 @@ const getInvoiceTypeLookup = async () =>
     db.query`
         SELECT [cLookupOptions]
         FROM [_rtblUserDict]
-        WHERE [cFieldName] = 'ulIDSOrdInvoiceType'
+        WHERE [cFieldName] IN ('ulARInvoiceType', 'ulARCreditNotetype')
+        ORDER BY CASE WHEN [cFieldName] = 'ulARInvoiceType' THEN 0 ELSE 1 END
     `;
 
 const getSchemeIdentifierLookup = async () =>
@@ -713,7 +714,7 @@ const getInvoiceTransactionTypeLookup = async () =>
     db.query`
         SELECT TOP (1) [cLookupOptions]
         FROM [_rtblUserDict]
-        WHERE [cFieldName] = 'ulIDSOrdInvoiceTransactionType'
+        WHERE [cFieldName] = 'ulARInvoiceTransactionType'
     `;
 
 
@@ -900,7 +901,6 @@ const getEMInvoiceTypeCodes = async () =>
     db.query`
         SELECT [AutoIndex], [Mapping], [DisplayName], [IsActive], [ModifiedDate]
         FROM [EM_InvoiceTypeCode]
-        where IsActive = 1
     `;
 
 const updateEMInvoiceTypeMapping = async (mappings) =>
@@ -908,7 +908,7 @@ const updateEMInvoiceTypeMapping = async (mappings) =>
         for (const mapping of mappings) {
             await tx.execute`
                 UPDATE [EM_InvoiceTypeCode]
-                SET [Mapping] = '',
+                SET [Mapping] = NULL,
                     [ModifiedDate] = GETDATE()
                 WHERE [Mapping] = ${mapping.Mapping}
             `;
