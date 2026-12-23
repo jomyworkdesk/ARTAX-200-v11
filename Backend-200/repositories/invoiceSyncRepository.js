@@ -242,7 +242,7 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             CASE WHEN I.ForeignCurrencyID <> 0 THEN 'AED' ELSE NULL END AS TargetCurrencyCode,
             CASE WHEN I.ForeignCurrencyID <> 0 THEN I.fExchangeRate ELSE NULL END AS CalculationRate,
             ITC.[Value] AS InvoiceTypeCode,
-            CASE WHEN I.DocType = 1 THEN '00000000' ELSE ITT.Value END AS TransactionCode,
+            ITT.[Value] AS TransactionCode,
             CASE WHEN I.DocType = 1 THEN NULLIF(CRR.Value, '') ELSE NULL END AS CreditNoteReasonCode,
             I.DeliveryNote AS PrecedingInvoiceRef,
             PrecedingInv.InvDate AS PrecedingInvoiceDate,
@@ -293,7 +293,6 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
 
         FROM [InvNum] I
         ${buildInvoiceUdfApply([
-            "ulIDSOrdInvoiceTransactionType",
             "ulIDSOrdPaymentmode",
             "ulIDSOrdExemptReason",
             "ulIDSOrdRcmType",
@@ -327,7 +326,7 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             WHEN I.DocType = 1 THEN C.[ulARCreditNotetype]
             ELSE C.[ulARInvoiceType]
         END
-        LEFT JOIN EM_InvoiceTransactionType ITT ON UDF.ulIDSOrdInvoiceTransactionType = ITT.Mapped
+        LEFT JOIN [EM_InvoiceTransactionType] ITT ON C.[ulARInvoiceTransactionType] = ITT.[Mapped]
         LEFT JOIN EM_CreditNoteReason CRR ON UDF.ulIDCrnCreditNoteReason = CRR.Mapped
         LEFT JOIN InvNum PrecedingInv ON PrecedingInv.InvNumber = I.DeliveryNote
 
