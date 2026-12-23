@@ -76,8 +76,6 @@ const toDbString = (value) => {
     return String(value).trim();
 };
 
-const getInvoiceTypeCode = (docType) => Number(docType) === 1 ? "381" : "380";
-
 const buildDecimalValues = (row) => {
     const applyDocumentChargeToVatBreakdown = Number(row.ApplyDocumentChargeToVatBreakdown) === 1;
     const vatCatDocChargeAmount = applyDocumentChargeToVatBreakdown
@@ -243,6 +241,7 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             CASE WHEN I.ForeignCurrencyID <> 0 THEN CUR.VALUE ELSE NULL END AS SourceCurrencyCode,
             CASE WHEN I.ForeignCurrencyID <> 0 THEN 'AED' ELSE NULL END AS TargetCurrencyCode,
             CASE WHEN I.ForeignCurrencyID <> 0 THEN I.fExchangeRate ELSE NULL END AS CalculationRate,
+            ITC.[Value] AS InvoiceTypeCode,
             CASE WHEN I.DocType = 1 THEN '00000000' ELSE ITT.Value END AS TransactionCode,
             CASE WHEN I.DocType = 1 THEN NULLIF(CRR.Value, '') ELSE NULL END AS CreditNoteReasonCode,
             I.DeliveryNote AS PrecedingInvoiceRef,
@@ -324,6 +323,10 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
         LEFT JOIN [EM_GoodsServiceType] GST ON GST.Mapped = CASE WHEN I.DocType = 1 THEN UDF.[ulIDCrnRcmType] ELSE UDF.[ulIDSOrdRcmType] END
         LEFT JOIN [EM_VATExemptionReason] VER ON VER.Mapped = CASE WHEN I.DocType = 1 THEN UDF.[ulIDCrnExemptReason] ELSE UDF.[ulIDSOrdExemptReason] END
         LEFT JOIN EM_VATCategoryCode VC ON I.bTaxPerLine = VC.Mapped
+        LEFT JOIN [EM_InvoiceTypeCode] ITC ON ITC.[Mapping] = CASE
+            WHEN I.DocType = 1 THEN C.[ulARCreditNotetype]
+            ELSE C.[ulARInvoiceType]
+        END
         LEFT JOIN EM_InvoiceTransactionType ITT ON UDF.ulIDSOrdInvoiceTransactionType = ITT.Mapped
         LEFT JOIN EM_CreditNoteReason CRR ON UDF.ulIDCrnCreditNoteReason = CRR.Mapped
         LEFT JOIN InvNum PrecedingInv ON PrecedingInv.InvNumber = I.DeliveryNote
@@ -441,7 +444,7 @@ const upsertInvoiceRow = async (client = db, row) => {
                 payment_due_date = ${row.InvoicePaymentDueDate},
                 spec_identifier = ${SPEC_IDENTIFIER},
                 business_process_type = ${BUSINESS_PROCESS_TYPE},
-                invoice_type_code = ${getInvoiceTypeCode(row.DocType)},
+                invoice_type_code = ${row.InvoiceTypeCode},
                 invoice_currency_code = ${row.InvoiceCurrencyCode},
                 tax_account_currency = ${row.TaxAccountCurrency},
                 invoice_obj_identifier = ${row.InvoiceObjIdentifier},
@@ -726,7 +729,7 @@ const upsertInvoiceRow = async (client = db, row) => {
                 ${row.InvoicePaymentDueDate},
                 ${SPEC_IDENTIFIER},
                 ${BUSINESS_PROCESS_TYPE},
-                ${getInvoiceTypeCode(row.DocType)},
+                ${row.InvoiceTypeCode},
                 ${row.DeliverToAddrLine1},
                 ${row.DeliverToAddrLine2},
                 ${row.DeliverToAddrLine3},
