@@ -229,7 +229,7 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             I.[Address3] AS DeliverToAddrLine3,
             I.[Address4] AS DeliverToCity,
             I.[Address5] AS DeliverToPostCode,
-            DCO.[Value] AS DeliverToCountryCode,
+            CC.Value AS DeliverToCountryCode,
             C.[ucARDeliveryState] AS DeliverToCountrySubdivision,
             I.DueDate AS InvoicePaymentDueDate,
             CASE
@@ -326,7 +326,6 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
         LEFT JOIN EM_VATCategoryCode VC ON I.bTaxPerLine = VC.Mapped
         LEFT JOIN EM_InvoiceTransactionType ITT ON UDF.ulIDSOrdInvoiceTransactionType = ITT.Mapped
         LEFT JOIN EM_CreditNoteReason CRR ON UDF.ulIDCrnCreditNoteReason = CRR.Mapped
-        LEFT JOIN [EM_CountryCode] DCO ON C.ulARDeliveryCountry = DCO.Mapped
         LEFT JOIN InvNum PrecedingInv ON PrecedingInv.InvNumber = I.DeliveryNote
 
         WHERE (${docFilter})
