@@ -347,8 +347,9 @@ const drawSummary = (page, top, totals, vatBreakdown, addPage) => {
 };
 
 const buildCommercialInvoicePages = (createPage, {
-  details, invoiceNumber, currency, lineItems, vatBreakdown, title, headerFields
+  details, invoiceNumber, currency, lineItems, vatBreakdown, title: fallbackTitle, headerFields
 }) => {
+  const title = firstValue(details?.InvoiceTypeDisplayName, fallbackTitle);
   const pages = [createPage()];
   let page = pages[0];
   const columns = itemColumns(currency, details);
