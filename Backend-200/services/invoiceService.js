@@ -148,9 +148,7 @@ const HEADER_MANDATORY_FIELDS = [
     ["buyer_elec_scheme_id", "Buyer electronic address scheme identifier"],
     ["buyer_addr_line1", "Buyer address line 1"],
     ["buyer_city", "Buyer city"],
-    ["buyer_country_subdivision", "Buyer country subdivision"],
     ["buyer_country_code", "Buyer country code"],
-    ["buyer_vat_id", "Buyer VAT identifier"],
     ["buyer_tax_scheme_code", "Buyer tax scheme code"],
     ["buyer_name", "Buyer name"],
     ["payment_means_type_code", "Payment means type code"],
@@ -201,7 +199,6 @@ const TRANSACTION_TYPE_HEADER_MANDATORY_FIELDS = {
     ],
     "00000001": [
         ["deliver_to_addr_line1", "Delivery address line 1"],
-        ["deliver_to_city", "Delivery city"],
         ["deliver_to_country_code", "Delivery country code"]
     ]
 };
