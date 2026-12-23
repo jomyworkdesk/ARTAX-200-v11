@@ -400,12 +400,12 @@ const buildParty = (prefix, h, isSeller) => {
     const legalScheme = h[`${prefix}_legal_scheme_id`];
     const vatId = h[`${prefix}_vat_id`];
     const endpointId = h[`${prefix}_elec_address`];
-    const legalRegId = h[`${prefix}_legal_reg_id`];
+    const legalRegId = isSeller ? text(h.seller_legal_reg_id).trim() : h.buyer_legal_reg_id;
     const legalRegType = h[`${prefix}_legal_reg_type`];
-    const legalAgencyName = firstFilled(
-        h[`${prefix}_authority_name`],
-        h[`${prefix}_passport_country_code`]
-    );
+    const legalAgencyName = isSeller
+        ? h.seller_authority_name
+        : firstFilled(h.buyer_authority_name, h.buyer_passport_country_code);
+    const includeLegalCompanyId = hasValue(legalRegId) || (!isSeller && hasValue(legalRegType));
 
     return {
         "cac:Party": {
@@ -437,10 +437,10 @@ const buildParty = (prefix, h, isSeller) => {
             } } : {}),
             "cac:PartyLegalEntity": {
                 "cbc:RegistrationName": text(h[`${prefix}_name`]),
-                ...(hasValue(legalRegId) || hasValue(legalRegType) ? { "cbc:CompanyID": {
+                ...(includeLegalCompanyId ? { "cbc:CompanyID": {
                     "@schemeAgencyID": text(legalRegType),
                     "@schemeAgencyName": text(legalAgencyName),
-                    ...(hasValue(legalScheme) ? { "@schemeID": text(legalScheme) } : {}),
+                    ...(!isSeller && hasValue(legalScheme) ? { "@schemeID": text(legalScheme) } : {}),
                     "#": text(legalRegId)
                 } } : {})
             },
