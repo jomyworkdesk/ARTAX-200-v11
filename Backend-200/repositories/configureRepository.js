@@ -22,9 +22,7 @@ const getMasterMetadata = (type) => {
         "Object Identifier Master": "ObjectIdentifierMaster",
         "Rcm Type Master": "RcmTypeMaster",
         "Exempt Reason Master": "ExemptReasonMaster",
-        "Charges Master": "ChargesMaster",
-        "TDD Scope Master": "TDDScopeMaster"
-
+        "Charges Master": "ChargesMaster"
     };
 
     return {
@@ -776,13 +774,6 @@ const getChargesReasonLookup = async () =>
         WHERE [cFieldName] = 'ChargesReason'
     `;
 
-const getTddScopeLookup = async () =>
-    db.query`
-        SELECT TOP (1) [cLookupOptions]
-        FROM [_rtblUserDict]
-        WHERE [cFieldName] = 'TDDScope'
-    `;
-
 const getEMCreditNoteReasons = async () =>
     db.query`
         SELECT [AutoIndex], [Mapped], [Value], [DisplayName], [Modifieddate]
@@ -793,12 +784,6 @@ const getEMChargeCodes = async () =>
     db.query`
         SELECT [AutoIndex], [Mapped], [Value], [DisplayName], [ModifiedDate]
         FROM [EM_ChargeCode]
-    `;
-
-const getEMTddScopes = async () =>
-    db.query`
-        SELECT [AutoIndex], [Mapped], [Value], [DisplayName], [ModifiedDate]
-        FROM [EM_TddScope]
     `;
 
 const updateEMCreditNoteReasonMapping = async (mappings) =>
@@ -838,29 +823,6 @@ const updateEMChargeCodeMapping = async (mappings) =>
         for (const mapping of mappings.filter((item) => item.AutoIndex !== 0)) {
             await tx.execute`
                 UPDATE [EM_ChargeCode]
-                SET [Mapped] = ${mapping.Mapping},
-                    [ModifiedDate] = GETDATE()
-                WHERE [AutoIndex] = ${mapping.AutoIndex}
-            `;
-        }
-
-        return true;
-    });
-
-const updateEMTddScopeMapping = async (mappings) =>
-    runInTransaction(async (tx) => {
-        for (const mapping of mappings) {
-            await tx.execute`
-                UPDATE [EM_TddScope]
-                SET [Mapped] = '',
-                    [ModifiedDate] = GETDATE()
-                WHERE [Mapped] = ${mapping.Mapping}
-            `;
-        }
-
-        for (const mapping of mappings.filter((item) => item.AutoIndex !== 0)) {
-            await tx.execute`
-                UPDATE [EM_TddScope]
                 SET [Mapped] = ${mapping.Mapping},
                     [ModifiedDate] = GETDATE()
                 WHERE [AutoIndex] = ${mapping.AutoIndex}
@@ -1334,9 +1296,6 @@ module.exports = {
     getChargesReasonLookup,
     getEMChargeCodes,
     updateEMChargeCodeMapping,
-    getTddScopeLookup,
-    getEMTddScopes,
-    updateEMTddScopeMapping,
     getExemptReasonLookup,
     updateEMVATExemptionReasonMapping,
     getEMVATExemptionReasons,

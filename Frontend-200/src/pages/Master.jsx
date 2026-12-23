@@ -30,7 +30,7 @@ const buildReusableMappingList = ({ tableData, dropdownOptions }, allOptions = [
 };
 
 const Configure = () => {
-  const [masters, setMasters] = useState({ stateMaster: false, countryMaster: false, paymentMaster: false, generalLedgerMaster: false, accountReceivableMaster: false, accountPayableMaster: false, otherInvoiceTypeMaster: false, electronicAddressSchemeMaster: false, objectIdentifierMaster: false, invoiceTransactionMaster: false, creditNoteReasonMaster: false, chargesMaster: false, tddScopeMaster: false, rcmTypeMaster: false, currencyMaster: false, unitMaster: false, vatMaster: false, exemptReasonMaster: false });
+  const [masters, setMasters] = useState({ stateMaster: false, countryMaster: false, paymentMaster: false, generalLedgerMaster: false, accountReceivableMaster: false, accountPayableMaster: false, otherInvoiceTypeMaster: false, electronicAddressSchemeMaster: false, objectIdentifierMaster: false, invoiceTransactionMaster: false, creditNoteReasonMaster: false, chargesMaster: false, rcmTypeMaster: false, currencyMaster: false, unitMaster: false, vatMaster: false, exemptReasonMaster: false });
 
   // State Master
   const [stateTableData, setStateTableData] = useState([]);
@@ -94,13 +94,6 @@ const Configure = () => {
   const [allChargesOptions, setAllChargesOptions] = useState([]);
   const [isChargesEditing, setIsChargesEditing] = useState(false);
   const [chargesSelections, setChargesSelections] = useState({});
-
-  // TDD Scope Master
-  const [tddScopeTableData, setTddScopeTableData] = useState([]);
-  const [tddScopeDropdownOptions, setTddScopeDropdownOptions] = useState([]);
-  const [allTddScopeOptions, setAllTddScopeOptions] = useState([]);
-  const [isTddScopeEditing, setIsTddScopeEditing] = useState(false);
-  const [tddScopeSelections, setTddScopeSelections] = useState({});
 
   // Rcm Type Master
   const [rcmTypeTableData, setRcmTypeTableData] = useState([]);
@@ -337,27 +330,6 @@ const Configure = () => {
     }
   };
 
-  const fetchTddScopeMapping = async () => {
-    try {
-      const response = await apiFetch(`${CONFIGURE_API_URL}/tdd-scope-mapping`);
-      const result = await response.json();
-      if (result.success) {
-        setTddScopeTableData(result.data.tableData);
-        setTddScopeDropdownOptions(result.data.dropdownOptions);
-        setAllTddScopeOptions(result.data.allEMTddScopes || []);
-        const initialSelections = {};
-        result.data.tableData.forEach(item => {
-          if (item.mappedTo) {
-            initialSelections[item.id] = item.mappedTo;
-          }
-        });
-        setTddScopeSelections(initialSelections);
-      }
-    } catch (error) {
-      console.error('Error fetching TDD scope mapping:', error);
-    }
-  };
-
   const fetchRcmTypeMapping = async () => {
     try {
       const response = await apiFetch(`${CONFIGURE_API_URL}/rcm-type-mapping`);
@@ -463,7 +435,6 @@ const Configure = () => {
     fetchInvoiceTransactionMapping();
     fetchCreditNoteReasonMapping();
     fetchChargesMapping();
-    fetchTddScopeMapping();
     fetchRcmTypeMapping();
     fetchExemptReasonMapping();
     fetchCurrencyMapping();
@@ -498,8 +469,6 @@ const Configure = () => {
       setMasters(prev => ({ ...prev, creditNoteReasonMaster: newValue }));
     } else if (type === 'Charges Master') {
       setMasters(prev => ({ ...prev, chargesMaster: newValue }));
-    } else if (type === 'TDD Scope Master') {
-      setMasters(prev => ({ ...prev, tddScopeMaster: newValue }));
     } else if (type === 'Rcm Type Master') {
       setMasters(prev => ({ ...prev, rcmTypeMaster: newValue }));
       } else if (type === 'Exempt Reason Master') {
@@ -545,8 +514,6 @@ const Configure = () => {
         setMasters(prev => ({ ...prev, creditNoteReasonMaster: currentValue }));
       } else if (type === 'Charges Master') {
         setMasters(prev => ({ ...prev, chargesMaster: currentValue }));
-      } else if (type === 'TDD Scope Master') {
-        setMasters(prev => ({ ...prev, tddScopeMaster: currentValue }));
       } else if (type === 'Rcm Type Master') {
         setMasters(prev => ({ ...prev, rcmTypeMaster: currentValue }));
         } else if (type === 'Exempt Reason Master') {
@@ -697,18 +664,6 @@ const Configure = () => {
 
   const handleChargesSelectionChange = (id, selectedOption) => {
     setChargesSelections(prev => {
-      const newSelections = { ...prev };
-      if (!selectedOption || !selectedOption.value || selectedOption.value === 'none') {
-        newSelections[id] = null;
-      } else {
-        newSelections[id] = parseInt(selectedOption.value, 10);
-      }
-      return newSelections;
-    });
-  };
-
-  const handleTddScopeSelectionChange = (id, selectedOption) => {
-    setTddScopeSelections(prev => {
       const newSelections = { ...prev };
       if (!selectedOption || !selectedOption.value || selectedOption.value === 'none') {
         newSelections[id] = null;
@@ -952,28 +907,6 @@ const Configure = () => {
       }
     } catch (error) {
       console.error('Error saving charges mapping:', error);
-    }
-  };
-
-  const saveTddScopeMapping = async () => {
-    try {
-      const mappings = Object.keys(tddScopeSelections).map(id => ({
-        AutoIndex: tddScopeSelections[id] || 0,
-        Mapping: id
-      }));
-
-      const response = await apiFetch(`${CONFIGURE_API_URL}/tdd-scope-mapping`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mappings })
-      });
-      const result = await response.json();
-      if (result.success) {
-        setIsTddScopeEditing(false);
-        fetchTddScopeMapping();
-      }
-    } catch (error) {
-      console.error('Error saving TDD scope mapping:', error);
     }
   };
 
@@ -2091,82 +2024,6 @@ const Configure = () => {
             </div>
           )}
         </div>
-
-        {/* TDD SCOPE MASTER TABLE */}
-       {/*
-        <div className="configure-card">
-          <div className="card-header">
-            <h2>TDD Scope Master</h2>
-            {masters.tddScopeMaster && (
-              <div className="card-actions">
-                {!isTddScopeEditing ? (
-                  <button className="btn-edit" onClick={() => setIsTddScopeEditing(true)}>Edit</button>
-                ) : (
-                  <>
-                    <button className="btn-cancel" onClick={() => { setIsTddScopeEditing(false); fetchTddScopeMapping(); }}>Cancel</button>
-                    <button className="btn-save" onClick={saveTddScopeMapping}>Save</button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="toggle-row">
-            <span>Do you have TDD Scope?</span>
-            <button
-              className={`toggle-btn ${masters.tddScopeMaster ? 'active' : ''}`}
-              onClick={() => toggleMaster('TDD Scope Master', masters.tddScopeMaster)}
-            >
-              <div className="toggle-slider"></div>
-            </button>
-            <span className="toggle-label">{masters.tddScopeMaster ? 'Yes' : 'No'}</span>
-          </div>
-
-          {masters.tddScopeMaster && (
-            <div className="table-wrapper">
-              <table className="mapping-table">
-                <thead>
-                  <tr>
-                    <th>SlNo</th>
-                    <th>Existing Master</th>
-                    <th>Status</th>
-                    <th>Mapped Master</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tddScopeTableData.map((row, index) => (
-                    <tr key={row.id}>
-                      <td>{index + 1}</td>
-                      <td>{row.description}</td>
-                      <td>
-                        <span className={`status-badge ${row.status || tddScopeSelections[row.id] ? 'mapped' : 'not-mapped'}`}>
-                          {row.status || tddScopeSelections[row.id] ? 'Mapped' : 'Not Mapped'}
-                        </span>
-                      </td>
-                      <td>
-                        {isTddScopeEditing ? (
-                          <Select
-                            options={getSelectOptions(tddScopeDropdownOptions, tddScopeSelections[row.id], tddScopeSelections, allTddScopeOptions)}
-                            value={getSelectValue(tddScopeSelections[row.id], getSelectOptions(tddScopeDropdownOptions, tddScopeSelections[row.id], tddScopeSelections, allTddScopeOptions))}
-                            onChange={(option) => handleTddScopeSelectionChange(row.id, option)}
-                            isClearable={true}
-                            isSearchable={true}
-                            placeholder="Select mapping..."
-                            styles={selectStyles}
-                            menuPortalTarget={document.body}
-                          />
-                        ) : (
-                          <span>{row.mappedDisplayName || (tddScopeSelections[row.id] && allTddScopeOptions.find(o => o.AutoIndex === tddScopeSelections[row.id])?.DisplayName) || '-'}</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-        */}
 
         {/* RCM TYPE MASTER TABLE */}
         <div className="configure-card">

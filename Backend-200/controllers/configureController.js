@@ -183,20 +183,6 @@ const updateChargesMapping = asyncHandler(async (req, res) => {
     res.json({ success: true, data });
 });
 
-const getTddScopeMapping = asyncHandler(async (req, res) => {
-    const data = await configureService.getTddScopeMapping();
-    res.json({ success: true, data });
-});
-
-const updateTddScopeMapping = asyncHandler(async (req, res) => {
-    const { mappings } = req.body;
-    if (!mappings || !Array.isArray(mappings)) {
-        return res.status(400).json({ success: false, message: 'Mappings array is required' });
-    }
-    const data = await configureService.updateTddScopeMapping(mappings);
-    res.json({ success: true, data });
-});
-
 const getRcmTypeMapping = asyncHandler(async (req, res) => {
     const data = await configureService.getRcmTypeMapping();
     res.json({ success: true, data });
@@ -318,8 +304,6 @@ module.exports = {
     updateCreditNoteReasonMapping,
     getChargesMapping,
     updateChargesMapping,
-    getTddScopeMapping,
-    updateTddScopeMapping,
     getRcmTypeMapping,
     updateRcmTypeMapping,
     getExemptReasonMapping,

@@ -29,7 +29,6 @@ const getMasters = async () => {
     const rcmTypeMaster = await configureRepo.getMasterToggle('Rcm Type Master');
     const exemptReasonMaster = await configureRepo.getMasterToggle('Exempt Reason Master');
     const chargesMaster = await configureRepo.getMasterToggle('Charges Master');
-    const tddScopeMaster = await configureRepo.getMasterToggle('TDD Scope Master');
 
     return {
         stateMaster: stateMaster?.IsActive || false,
@@ -48,8 +47,7 @@ const getMasters = async () => {
         objectIdentifierMaster: objectIdentifierMaster?.IsActive || false,
         rcmTypeMaster: rcmTypeMaster?.IsActive || false,
         exemptReasonMaster: exemptReasonMaster?.IsActive || false,
-        chargesMaster: chargesMaster?.IsActive || false,
-        tddScopeMaster: tddScopeMaster?.IsActive || false
+        chargesMaster: chargesMaster?.IsActive || false
     };
 };
 
@@ -684,41 +682,6 @@ const updateChargesMapping = async (mappings) => {
     return await configureRepo.updateEMChargeCodeMapping(mappings);
 };
 
-const getTddScopeMapping = async () => {
-    const lookupRows = await configureRepo.getTddScopeLookup();
-    const emTddScopes = await configureRepo.getEMTddScopes();
-    const tddScopes = splitLookupOptions(lookupRows);
-
-    const tableData = tddScopes.map((scope, index) => {
-        const mapping = emTddScopes.find(em => em.Mapped === scope);
-        return {
-            slNo: index + 1,
-            id: scope,
-            description: scope,
-            status: mapping ? true : false,
-            mappedTo: mapping ? mapping.AutoIndex : null,
-            mappedDisplayName: mapping ? mapping.DisplayName : null
-        };
-    });
-
-    const unmappedDropdownOptions = emTddScopes
-        .filter(em => (!em.Mapped || em.Mapped === '') && em.AutoIndex !== 0)
-        .map(em => ({
-            AutoIndex: em.AutoIndex,
-            DisplayName: em.DisplayName
-        }));
-
-    return {
-        tableData,
-        dropdownOptions: unmappedDropdownOptions,
-        allEMTddScopes: emTddScopes
-    };
-};
-
-const updateTddScopeMapping = async (mappings) => {
-    return await configureRepo.updateEMTddScopeMapping(mappings);
-};
-
 const getRcmTypeMapping = async () => {
     const lookupRows = await configureRepo.getRcmTypeLookup();
     const emGoodsServiceTypes = await configureRepo.getEMGoodsServiceTypes();
@@ -955,8 +918,6 @@ module.exports = {
     updateCreditNoteReasonMapping,
     getChargesMapping,
     updateChargesMapping,
-    getTddScopeMapping,
-    updateTddScopeMapping,
     getRcmTypeMapping,
     updateRcmTypeMapping,
     getExemptReasonMapping,

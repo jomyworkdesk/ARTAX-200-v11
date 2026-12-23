@@ -41,9 +41,6 @@ router.put('/credit-note-reason-mapping', configureController.updateCreditNoteRe
 router.get('/charges-mapping', configureController.getChargesMapping);
 router.put('/charges-mapping', configureController.updateChargesMapping);
 
-router.get('/tdd-scope-mapping', configureController.getTddScopeMapping);
-router.put('/tdd-scope-mapping', configureController.updateTddScopeMapping);
-
 router.get('/rcm-type-mapping', configureController.getRcmTypeMapping);
 router.put('/rcm-type-mapping', configureController.updateRcmTypeMapping);
 
