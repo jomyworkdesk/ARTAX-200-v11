@@ -45,7 +45,7 @@ const commonDocumentFields = [
   { label: 'Document number', keys: ['invoice_no', 'InvoiceNumber', 'InvNumber'] },
   { label: 'Unique identifier number', keys: ['unique_identifier_no', 'UUID'] },
   { label: 'Issue date', keys: ['invoice_issue_date', 'InvoiceIssueDate'], type: 'date' },
-  { label: 'Issue time', keys: ['invoice_issue_time'] },
+  { label: 'Issue time', keys: ['invoice_issue_time'], type: 'time' },
   { label: 'Payment due date', keys: ['payment_due_date', 'InvoicePaymentDueDate'], type: 'date', invoiceOnly: true },
   { label: 'Type code', keys: ['invoice_type_code', 'EInvoiceType'] },
   { label: 'Note', keys: ['invoice_note'] },
@@ -382,6 +382,7 @@ const InvoiceDetailsModal = ({ isOpen, onClose, invoice, invoiceId, documentType
     if (!hasValue(rawValue)) return '';
     if (field.type === 'presence') return 'Available';
     if (field.type === 'date') return formatDate(rawValue);
+    if (field.type === 'time') return String(rawValue).match(/\d{2}:\d{2}:\d{2}/)?.[0] ?? rawValue;
     if (field.type === 'currency') return formatCurrency(rawValue, source, field.currencyCode);
     if (field.type === 'transactionType') return transactionTypeLabel(rawValue);
     return rawValue;
