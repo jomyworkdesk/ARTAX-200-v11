@@ -313,6 +313,7 @@ const insertAndSendArtaxError = async ({ group, errors, docType, errorMessage })
         status: "ARTAX_ERROR",
         InvoiceAmt: header.invoice_total_with_tax || header.InvTotIncl,
         InvDate: header.invoice_issue_date || header.InvoiceIssueDate,
+        Organization: recipients.Organization,
         tomail: recipients.tomail,
         ccmail: recipients.ccmail,
         DocType: docType

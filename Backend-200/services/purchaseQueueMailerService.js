@@ -1,11 +1,11 @@
 const path = require("path");
 const nodemailer = require("nodemailer");
 const appConfig = require("../config/appConfig");
+const { LOGO_CID, escapeHtml, buildMailHeader } = require("./mailHtml");
 const { createPurchaseInvoicePdf } = require("./purchaseInvoicePdf");
 
 let transporter = null;
 
-const LOGO_CID = "artax-logo";
 const LOGO_PATH = path.resolve(__dirname, "..", "Artax_ui", "logo1.png");
 
 const requireMailConfig = () => {
@@ -55,14 +55,6 @@ const splitEmails = (value) =>
         .split(/[;,]/)
         .map(cleanEmail)
         .filter(Boolean);
-
-const escapeHtml = (value) =>
-    String(value || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
 
 const displayValue = (value) =>
     value === undefined || value === null || value === "" ? "-" : escapeHtml(value);
@@ -123,7 +115,7 @@ const summaryItem = (label, value) => `
     </tr>
 `;
 
-const buildPurchaseMailHtml = (target, invoiceType) => {
+const buildPurchaseMailHtml = (target, invoiceType, organization) => {
     const currency = valueFrom(target, ["invoice_currency_code"]) || "AED";
     const totalAmount = valueFrom(target, ["invoice_total_with_tax", "amount_due", "invoice_line_net_total"]);
     const vatAmount = valueFrom(target, ["invoice_total_tax_amt", "vat_cat_tax_amt"]);
@@ -136,9 +128,7 @@ const buildPurchaseMailHtml = (target, invoiceType) => {
       <div style="margin:0;padding:0;background:#f4f7fb;font-family:Arial,Helvetica,sans-serif;color:#111827;">
         <div style="max-width:760px;margin:0 auto;padding:18px 12px;">
           <div style="background:#fff;border:1px solid #e5edf5;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(15,23,42,.08);">
-            <div style="padding:12px 26px;">
-              <img src="cid:${LOGO_CID}" alt="ARTAX e-Invoicing" width="128" style="display:block;width:128px;max-width:100%;height:auto;border:0;">
-            </div>
+            ${buildMailHeader(organization)}
             <div style="background:#16a34a;color:#fff;padding:16px 26px;">
               <h1 style="margin:0 0 3px;font-size:22px;line-height:28px;font-weight:700;">New ${escapeHtml(invoiceType)} Received</h1>
               <div style="font-size:14px;line-height:20px;color:#ecfdf3;">A new ${escapeHtml(invoiceType)} has been received successfully in ARTAX.</div>
@@ -203,7 +193,7 @@ const sendPurchaseQueueMail = async ({ queueRow, purchaseRows, mailConfig }) => 
         cc,
         subject,
         text: buildPurchaseMailText(target, documentType),
-        html: buildPurchaseMailHtml(target, documentType),
+        html: buildPurchaseMailHtml(target, documentType, mailConfig.Organization),
         attachments: [
             {
                 filename: "logo1.png",

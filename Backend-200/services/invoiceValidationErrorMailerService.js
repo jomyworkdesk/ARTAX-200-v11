@@ -1,10 +1,10 @@
 const path = require("path");
 const nodemailer = require("nodemailer");
 const appConfig = require("../config/appConfig");
+const { LOGO_CID, escapeHtml, buildMailHeader } = require("./mailHtml");
 
 let transporter = null;
 
-const LOGO_CID = "artax-logo";
 const LOGO_PATH = path.resolve(__dirname, "..", "Artax_ui", "logo1.png");
 
 const requireMailConfig = () => {
@@ -63,14 +63,6 @@ const isMailDelivered = ({ to, accepted, rejected }) => {
     const rejectedEmails = Array.isArray(rejected) ? rejected.map(normalizeEmail) : [];
     return accepted.map(normalizeEmail).includes(normalizeEmail(to)) && rejectedEmails.length === 0;
 };
-
-const escapeHtml = (value) =>
-    String(value || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
 
 const displayValue = (value) =>
     value === undefined || value === null || value === "" ? "-" : escapeHtml(value);
@@ -193,9 +185,7 @@ const buildValidationErrorMailHtml = (errorRow) => {
       <div style="margin:0;padding:0;background:#f4f7fb;font-family:Arial,Helvetica,sans-serif;color:#111827;">
         <div style="max-width:760px;margin:0 auto;padding:18px 12px;">
           <div style="background:#ffffff;border:1px solid #e5edf5;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(15,23,42,.08);">
-            <div style="padding:12px 26px;">
-              <img src="cid:${LOGO_CID}" alt="ARTAX e-Invoicing" width="128" style="display:block;width:128px;max-width:100%;height:auto;border:0;">
-            </div>
+            ${buildMailHeader(errorRow.Organization)}
             <div style="background:${theme.headerColor};color:${theme.headerTextColor};padding:16px 26px;">
               <h1 style="margin:0 0 3px;font-size:22px;line-height:28px;font-weight:700;">${escapeHtml(theme.title)}</h1>
               <div style="font-size:14px;line-height:20px;color:${theme.headerSubtleColor};">${escapeHtml(theme.subtitle)}</div>

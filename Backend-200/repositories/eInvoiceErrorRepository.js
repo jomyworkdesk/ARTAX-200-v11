@@ -82,6 +82,7 @@ const getErrorMessagesByCodes = async (codes) => {
 const getMailRecipients = async () => {
     const rows = await db.query`
         SELECT TOP (1)
+            [Organization],
             [tomail],
             [ccmail]
         FROM [E_config]
