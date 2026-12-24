@@ -194,11 +194,9 @@ const getValidationErrorNotificationDetails = async ({
                 l.[Id] DESC
         )
         SELECT
-            CONCAT(
-                COALESCE(MAX(e.[seller_elec_scheme_id]), ''),
-                ':',
-                COALESCE(MAX(e.[seller_elec_address]), '')
-            ) AS [ReceiverId],
+            COALESCE(CONVERT(nvarchar(max), MAX(e.[seller_elec_scheme_id])), N'')
+                + N':'
+                + COALESCE(CONVERT(nvarchar(max), MAX(e.[seller_elec_address])), N'') AS [ReceiverId],
             l.[instanceIdentifier] AS [InstanceIdentifier],
             l.[InvNumber],
             l.[createdAt] AS [ErrorAt],
