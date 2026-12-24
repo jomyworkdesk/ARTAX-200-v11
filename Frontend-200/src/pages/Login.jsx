@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { User, Lock, ArrowRight, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeftRight, ArrowRight, ArrowUpRight, Database, Lock, User, X } from 'lucide-react';
 import Select from 'react-select';
 import { API_BASE_URL, apiFetch } from '../services/apiService';
 import { clearSessionItems, setSessionItem } from '../services/sessionStorageService';
-import '../Styles/Login.css';
+import invoiceArt from '../assets/sign-in-invoice.svg';
+import '../Styles/SignIn.css';
+
+const artaxEdition = import.meta.env.VITE_ARTAX_EDITION?.trim() || '200';
+const productName = `ARTAX-${artaxEdition}`;
 
 const getLoginErrorMessage = (data) => {
   if (Array.isArray(data?.errors) && data.errors.length > 0) {
@@ -23,6 +27,14 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingDatabases, setIsFetchingDatabases] = useState(false);
   const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = productName;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
 
   const showToast = (type, message) => {
     setToast({ type, message });
@@ -171,182 +183,105 @@ const Login = () => {
     }
   };
 
-  const customSelectStyles = {
-    control: (provided, state) => ({
-      ...provided,
-      padding: '4px',
-      borderRadius: 'var(--radius-md)',
-      borderColor: state.isFocused ? 'var(--primary)' : 'var(--border-color)',
-      boxShadow: state.isFocused ? '0 0 0 3px rgba(37, 99, 235, 0.1)' : 'none',
-      backgroundColor: 'var(--bg-main)',
-      color: 'var(--text-primary)',
-      fontSize: '1rem',
-      transition: 'all 0.2s ease',
-    }),
-    singleValue: (provided) => ({
-      ...provided,
-      color: 'var(--text-primary)',
-    }),
-    input: (provided) => ({
-      ...provided,
-      color: 'var(--text-primary)',
-    }),
-    menu: (provided) => ({
-      ...provided,
-      backgroundColor: 'var(--bg-surface)',
-      border: '1px solid var(--border-color)',
-      zIndex: 10,
-    }),
-    option: (provided, state) => ({
-      ...provided,
-      backgroundColor: state.isFocused ? 'rgba(37, 99, 235, 0.1)' : 'var(--bg-surface)',
-      color: state.isFocused ? 'var(--primary)' : 'var(--text-primary)',
-      cursor: 'pointer',
-      padding: '10px 16px',
-    }),
-    placeholder: (provided) => ({
-      ...provided,
-      color: 'var(--text-muted)',
-    })
-  };
-
   return (
-    <div className="login-container">
-      {/* Left Branding Panel */}
-      <div className="login-branding-panel">
-        <div className="branding-content">
-          {/* <div className="brand-logo-large">
-            <span style={{ fontSize: '2.5rem', fontWeight: 900, color: '#fff' }}>S<span style={{ color: '#22c55e' }}>C</span></span>
-          </div> */}
-          <h1 className="branding-title">ARTAX-200</h1>
-          <p className="branding-description">
-            Your premium E-Invoicing Connector bridging Sage, and global compliance standards seamlessly.
-          </p>
-          <div className="branding-stats flex-row gap-6">
-            <div className="stat-item">
-              <span className="stat-val">99.9%</span>
-              <span className="stat-lbl">Uptime</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-val">100%</span>
-              <span className="stat-lbl">Invoices Processed</span>
-            </div>
-          </div>
-
-          <div className="branding-partners" style={{ marginTop: '48px', borderTop: '1px solid rgba(255,255,255,0.2)', paddingTop: '24px' }}>
-            <p style={{ fontSize: '0.85rem', opacity: 0.8, marginBottom: '12px' }}>PROUD PARTNER INTEGRATIONS</p>
-            <div className="flex-row gap-4 items-center">
-              <span style={{ fontWeight: 600, color: '#22c55e', backgroundColor: 'rgba(0,0,0,0.3)', padding: '6px 12px', borderRadius: '4px' }}>Sage Gold Partner</span>
-              <span style={{ fontWeight: 600, color: '#60a5fa', backgroundColor: 'rgba(0,0,0,0.3)', padding: '6px 12px', borderRadius: '4px' }}>Zoho Finance Premium</span>
-            </div>
-          </div>
+    <main className="sign-in">
+      <aside className="sign-in-hero">
+        <img className="sign-in-art" src={invoiceArt} alt="" />
+        <div className="sign-in-intro">
+          <h2>UAE <span>e-invoicing</span></h2>
+          <p>Sage ERP <ArrowLeftRight size={18} aria-label="connects to" /> UAE Peppol network</p>
         </div>
+      </aside>
 
-        <div className="login-branding-footer" style={{ position: 'absolute', bottom: '32px', zIndex: 3, opacity: 0.8, fontSize: '0.9rem' }}>
-          <a href="https://alroman.com/" target="_blank" rel="noreferrer" style={{ color: 'white', fontWeight: 700, textDecoration: 'underline' }}>Al Roman Technologies LLC</a>
-          <br />
-          <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>QUALITY • PASSION • INTEGRITY AT WORK</span>
-        </div>
+      <section className="sign-in-panel" aria-labelledby="sign-in-title">
+        <form className="sign-in-form" onSubmit={handleLogin}>
+          <header>
+            <img className="sign-in-logo" src="/logo1.png" alt="ARTAX" />
+            <h1 id="sign-in-title">Sign in to <span>{productName}</span></h1>
+            <p>Select your database and enter your credentials.</p>
+          </header>
 
-        <div className="branding-bg-overlay"></div>
-      </div>
+          {toast && (
+            <div
+              className={`sign-in-message sign-in-${toast.type}`}
+              role={toast.type === 'success' ? 'status' : 'alert'}
+            >
+              <span>{toast.message}</span>
+              <button type="button" onClick={() => setToast(null)} aria-label="Dismiss message">
+                <X size={16} />
+              </button>
+            </div>
+          )}
 
-      {/* Right Login Panel */}
-      <div className="login-form-panel">
-        <div className="login-form-wrapper">
-          <div className="login-header">
-            <img src="/logo1.png" alt="ARTAX" className="login-logo" />
-
-            <h2 className="login-title">Sign In</h2>
-            <p className="login-subtitle">Access your ARTAX-200 dashboard</p>
-          </div>
-
-          <form className="login-form" onSubmit={handleLogin}>
-            {toast && (
-              <div className={`toast-message ${toast.type === 'success' ? 'toast-success' : 'toast-error'}`}>
-                <span>{toast.message}</span>
-                <button type="button" className="toast-close-btn" onClick={() => setToast(null)} aria-label="Close toast">
-                  <X size={16} />
-                </button>
-              </div>
-            )}
-            <div className="form-group">
-              <label htmlFor="database">Database</label>
+          <div className="sign-in-field">
+            <label htmlFor="database">Database</label>
+            <div className="sign-in-control">
+              <Database size={18} aria-hidden="true" />
               <Select
-                id="database"
+                inputId="database"
                 options={databases}
                 value={selectedDatabase}
                 onChange={setSelectedDatabase}
-                placeholder="Select database..."
-                styles={customSelectStyles}
+                placeholder={isFetchingDatabases ? 'Loading databases…' : 'Select a database'}
+                classNamePrefix="sign-in-db"
+                unstyled
+                components={{ LoadingIndicator: null, IndicatorSeparator: null }}
+                menuPlacement="auto"
+                menuShouldScrollIntoView={false}
                 isSearchable
                 isLoading={isFetchingDatabases}
               />
             </div>
+          </div>
 
-            <div className="form-group">
-              <label htmlFor="username">Username</label>
-              <div className="input-with-icon">
-                <User size={18} className="input-icon" />
-                <input
-                  type="text"
-                  id="username"
-                  placeholder="Enter your username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                />
-              </div>
+          <div className="sign-in-field">
+            <label htmlFor="username">Username</label>
+            <div className="sign-in-control">
+              <User size={18} aria-hidden="true" />
+              <input
+                type="text"
+                id="username"
+                autoComplete="username"
+                placeholder="Enter your username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
             </div>
+          </div>
 
-            <div className="form-group">
-              <div className="flex-row justify-between">
-                <label htmlFor="password">Password</label>
-                {/* <Link to="/reset-password" className="reset-password">Reset password?</Link> */}
-              </div>
-              <div className="input-with-icon">
-                <Lock size={18} className="input-icon" />
-                <input
-                  type="password"
-                  id="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
+          <div className="sign-in-field">
+            <label htmlFor="password">Password</label>
+            <div className="sign-in-control">
+              <Lock size={18} aria-hidden="true" />
+              <input
+                type="password"
+                id="password"
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
             </div>
+          </div>
 
-            {/* <div className="form-options">
-              <label className="checkbox-container">
-                <input type="checkbox" />
-                <span className="checkmark"></span>
-                Remember me
-              </label>
-            </div> */}
+          <button
+            type="submit"
+            className="sign-in-submit"
+            disabled={isLoading || !selectedDatabase}
+            aria-busy={isLoading}
+          >
+            {isLoading ? 'Signing in…' : 'Sign in'}
+            {!isLoading && <ArrowRight size={19} aria-hidden="true" />}
+          </button>
+        </form>
 
-            <button
-              type="submit"
-              className={`login-btn ${isLoading ? 'loading' : ''}`}
-              disabled={isLoading || !selectedDatabase}
-            >
-              {isLoading ? (
-                <span className="spinner"></span>
-              ) : (
-                <>
-                  <span>Sign In</span>
-                  <ArrowRight size={18} />
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* <div className="login-footer">
-            <p>Don't have an account? <Link to="/signup">Sign up</Link></p>
-          </div> */}
-        </div>
-      </div>
-    </div>
+        <a className="sign-in-company" href="https://alroman.com/" target="_blank" rel="noreferrer">
+          Al Roman Technologies LLC <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+      </section>
+    </main>
   );
 };
 

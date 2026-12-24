@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="350" viewBox="0 0 560 350" fill="none">
+  <defs>
+    <linearGradient id="glass" x2=".85" y2="1">
+      <stop stop-color="#92edff" stop-opacity=".64"/>
+      <stop offset=".65" stop-color="#498aff" stop-opacity=".44"/>
+      <stop offset="1" stop-color="#244ed6"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".6" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".55" stop-color="#f0f8ff"/>
+      <stop offset="1" stop-color="#bdd8ff"/>
+    </linearGradient>
+    <linearGradient id="fold" x2="1" y2="0">
+      <stop stop-color="#78a9f8"/>
+      <stop offset="1" stop-color="#d8eeff"/>
+    </linearGradient>
+    <linearGradient id="seal" x2=".35" y2="1">
+      <stop stop-color="#63ffe2"/>
+      <stop offset=".5" stop-color="#11c9bc"/>
+      <stop offset="1" stop-color="#029ba9"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="220%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#041c72" flood-opacity=".45"/>
+    </filter>
+    <path id="star" d="M0-11 Q1-1 10 0 Q1 1 0 11 Q-1 1-10 0 Q-1-1 0-11" fill="#dbfaff"/>
+  </defs>
+
+  <g transform="rotate(-16 280 180)" stroke="#89dfff">
+    <ellipse cx="280" cy="180" rx="270" ry="108" opacity=".24"/>
+    <ellipse cx="280" cy="180" rx="237" ry="88" opacity=".55"/>
+    <circle cx="43" cy="180" r="5" fill="#bff5ff"/>
+    <circle cx="43" cy="180" r="12" opacity=".45"/>
+    <circle cx="506" cy="239" r="4" fill="#88ddff"/>
+  </g>
+  <use href="#star" x="119" y="97"/>
+  <use href="#star" x="465" y="222"/>
+  <use href="#star" transform="translate(145 283) scale(.7)"/>
+  <use href="#star" transform="translate(446 32) scale(.65)"/>
+  <path d="M74 166C95 126 136 135 135 157S98 174 109 151C123 122 195 149 237 174S392 230 462 96"
+    stroke="#bcf2ff" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 7"/>
+  <path d="M416 75L501 45L471 125L453 94Z" fill="url(#paper)"/>
+  <path d="M440 88L501 45L453 94L440 111Z" fill="#659df1"/>
+  <path d="M440 111L453 94L460 105Z" fill="#275bcc"/>
+
+  <g transform="rotate(11 292 174)">
+    <rect x="198" y="40" width="192" height="254" rx="18" fill="url(#glass)" stroke="#94daff" stroke-width="1.5"/>
+    <path d="M366 77V246" stroke="#bdedff" stroke-width="8" stroke-dasharray="24 16" opacity=".35"/>
+  </g>
+  <g transform="rotate(-9 270 174)">
+    <g filter="url(#shadow)">
+      <path d="M192 46H322L366 90V284Q366 302 348 302H192Q174 302 174 284V64Q174 46 192 46Z" fill="url(#paper)" stroke="#fff" stroke-width="2"/>
+      <path d="M322 46V77Q322 90 335 90H366Z" fill="url(#fold)"/>
+    </g>
+    <text x="197" y="100" fill="#163b88" font-family="Arial, sans-serif" font-weight="bold" font-size="22" letter-spacing=".8">INVOICE</text>
+    <g stroke-linecap="round">
+      <path d="M201 117H262" stroke="#97b6e7" stroke-width="6"/>
+      <path d="M201 147H338" stroke="#3871ed" stroke-width="9"/>
+      <path d="M201 171H269M311 171H338M201 191H252M311 191H338M201 211H279M311 211H338" stroke="#9bb9ed" stroke-width="7"/>
+      <path d="M198 231H341" stroke="#8eafe7" stroke-width="1.5"/>
+      <path d="M201 254H235M279 254H337" stroke="#3871ed" stroke-width="9"/>
+    </g>
+  </g>
+
+  <g filter="url(#shadow)">
+    <circle cx="364" cy="248" r="52" fill="#007fa7"/>
+    <circle cx="364" cy="244" r="51" fill="url(#seal)" stroke="#affff3" stroke-width="2"/>
+    <circle cx="364" cy="244" r="43" stroke="#fff" stroke-opacity=".42"/>
+    <path d="M344 245L358 259L385 230" stroke="white" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
