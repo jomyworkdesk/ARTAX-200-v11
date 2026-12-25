@@ -303,36 +303,35 @@ const getUnitMapping = async () => {
     const units = await configureRepo.getUnits();
     const emUnits = await configureRepo.getEMUnits();
 
+    const dropdownOptionsByValue = new Map();
+    for (const unit of emUnits) {
+        const value = String(unit.Value ?? '').trim();
+        if (!value || unit.AutoIndex === 0 || dropdownOptionsByValue.has(value)) continue;
+
+        dropdownOptionsByValue.set(value, {
+            AutoIndex: unit.AutoIndex,
+            DisplayName: unit.DisplayName,
+            Value: value
+        });
+    }
+
     const tableData = units.map(unit => {
         const mapping = emUnits.find(em => em.Mapped === unit.idUnits);
+        const mappedOption = mapping && dropdownOptionsByValue.get(String(mapping.Value ?? '').trim());
         return {
             slNo: unit.idUnits,
             id: unit.idUnits,
             description: unit.cUnitDescription,
             status: mapping ? true : false,
             mappedTo: mapping ? mapping.AutoIndex : null,
+            mappedOptionId: mappedOption?.AutoIndex ?? null,
             mappedDisplayName: mapping ? mapping.DisplayName : null
         };
     });
 
-    const dropdownOptionsByValue = new Map();
-    for (const em of emUnits) {
-        const value = String(em.Value ?? '').trim();
-        if (!value || em.AutoIndex === 0) continue;
-
-        const existing = dropdownOptionsByValue.get(value);
-        if (!existing || em.AutoIndex < existing.AutoIndex) {
-            dropdownOptionsByValue.set(value, {
-                AutoIndex: em.AutoIndex,
-                DisplayName: em.DisplayName,
-                Value: value
-            });
-        }
-    }
-
     return {
         tableData,
-        dropdownOptions: [...dropdownOptionsByValue.values()],
+        dropdownOptions: Array.from(dropdownOptionsByValue.values()),
         allEMUnits: emUnits
     };
 };

@@ -481,41 +481,64 @@ const getEMUnits = async () =>
     db.query`
         SELECT [AutoIndex], [Mapped], [Value], [DisplayName], [IsActive], [CreatedDate]
         FROM [EM_UnitOfMeasure_UNECE]
+        ORDER BY [AutoIndex]
     `;
 
 const updateEMUnitMapping = async (mappings) => {
-    const validMappings = mappings.filter((mapping) =>
-        Number.isInteger(mapping.Mapped)
-    );
+    const validMappings = mappings.filter(({ Mapped, AutoIndex }) =>
+        Number.isInteger(Mapped) && Mapped > 0 && Number.isInteger(AutoIndex) && AutoIndex >= 0
+    ).sort((a, b) => a.Mapped - b.Mapped);
 
     return runInTransaction(async (tx) => {
-        for (const mapping of validMappings) {
-            await tx.execute`
-                IF ${mapping.AutoIndex} = 0 OR EXISTS (
+        for (const { Mapped, AutoIndex } of validMappings) {
+            // Lock the Sage unit's mappings through the insert, even when none exist yet.
+            const currentMappings = await tx.query`
+                SELECT [AutoIndex], [Value], [DisplayName], [IsActive]
+                FROM [EM_UnitOfMeasure_UNECE] WITH (UPDLOCK, HOLDLOCK)
+                WHERE [Mapped] = ${Mapped}
+                ORDER BY [AutoIndex]
+            `;
+
+            let retainedMapping;
+            if (AutoIndex !== 0) {
+                const [selectedUnit] = await tx.query`
                     SELECT [Value], [DisplayName], [IsActive]
-                    FROM [EM_UnitOfMeasure_UNECE]
-                    WHERE [AutoIndex] = ${mapping.AutoIndex}
+                    FROM [EM_UnitOfMeasure_UNECE] WITH (HOLDLOCK)
+                    WHERE [AutoIndex] = ${AutoIndex}
+                `;
+                if (!selectedUnit) {
+                    throw new Error('The selected UNECE unit was not found.');
+                }
 
-                    EXCEPT
+                const [currentMapping] = currentMappings;
+                if (
+                    currentMapping &&
+                    currentMapping.Value === selectedUnit.Value &&
+                    currentMapping.DisplayName === selectedUnit.DisplayName &&
+                    currentMapping.IsActive === selectedUnit.IsActive
+                ) {
+                    retainedMapping = currentMapping;
+                }
+            }
 
-                    SELECT [Value], [DisplayName], [IsActive]
-                    FROM [EM_UnitOfMeasure_UNECE] WITH (UPDLOCK, HOLDLOCK)
-                    WHERE [Mapped] = ${mapping.Mapped}
-                )
-                BEGIN
-                    UPDATE [EM_UnitOfMeasure_UNECE] WITH (UPDLOCK, HOLDLOCK)
-                    SET [Mapped] = NULL,
-                        [ModifiedDate] = GETDATE()
-                    WHERE [Mapped] = ${mapping.Mapped};
+            if (currentMappings.length > (retainedMapping ? 1 : 0)) {
+                await tx.execute`
+                    UPDATE [EM_UnitOfMeasure_UNECE]
+                    SET [Mapped] = NULL, [ModifiedDate] = GETDATE()
+                    WHERE [Mapped] = ${Mapped}
+                      AND [AutoIndex] <> ${retainedMapping?.AutoIndex ?? 0}
+                `;
+            }
 
+            if (AutoIndex !== 0 && !retainedMapping) {
+                await tx.execute`
                     INSERT INTO [EM_UnitOfMeasure_UNECE]
                         ([Mapped], [Value], [DisplayName], [IsActive], [CreatedDate], [ModifiedDate])
-                    SELECT ${mapping.Mapped}, [Value], [DisplayName], [IsActive], GETDATE(), GETDATE()
+                    SELECT ${Mapped}, [Value], [DisplayName], [IsActive], GETDATE(), GETDATE()
                     FROM [EM_UnitOfMeasure_UNECE]
-                    WHERE [AutoIndex] = ${mapping.AutoIndex}
-                      AND [AutoIndex] <> 0;
-                END;
-            `;
+                    WHERE [AutoIndex] = ${AutoIndex}
+                `;
+            }
         }
 
         return true;
