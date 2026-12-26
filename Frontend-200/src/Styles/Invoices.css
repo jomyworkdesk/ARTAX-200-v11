@@ -1,3 +1,14 @@
+.layout-overlay:has(.document-list-page) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.main-content > .container:has(> .document-list-page) {
+  min-width: 0;
+  padding-bottom: 0;
+}
+
 .invoices-page {
   display: flex;
   flex-direction: column;
@@ -373,6 +384,22 @@
   overflow-x: auto;
 }
 
+.document-list-page .table-container {
+  min-height: 8rem;
+  max-height: none;
+}
+
+.document-list-page .table-card {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.document-list-page .table-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -618,13 +645,24 @@
 }
 
 @media (max-width: 640px) {
-  .invoices-page {
+  .invoices-page:not(.document-list-page) {
     height: auto;
     overflow: visible;
   }
 
   .table-card {
     min-height: 520px;
+  }
+
+  .document-list-page .table-footer {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .document-list-page .footer-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 
   .page-header {

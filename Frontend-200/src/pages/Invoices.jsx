@@ -497,7 +497,7 @@ const Invoices = ({ initialDocumentType = 'invoice' }) => {
   };
 
   return (
-    <div className="invoices-page">
+    <div className="invoices-page document-list-page">
       <div className="page-header">
         <h1 className="page-title">{documentConfig.listTitle}</h1>
         <div className="header-actions-right">
