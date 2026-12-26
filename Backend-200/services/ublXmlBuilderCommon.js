@@ -394,6 +394,8 @@ const buildAdditionalDocumentReferences = (h) => {
     ]);
 };
 
+const buyerUsesVat = (h) => text(h.buyer_tax_scheme_code).trim().toUpperCase() === "VAT";
+
 const buildParty = (prefix, h, isSeller) => {
     const scheme = fallback(h[`${prefix}_elec_scheme_id`]);
     const idScheme = h[`${prefix}_scheme_id`];
@@ -429,10 +431,10 @@ const buildParty = (prefix, h, isSeller) => {
                     "cbc:IdentificationCode": text(h[`${prefix}_country_code`])
                 }
             },
-            ...(hasValue(vatId) ? { "cac:PartyTaxScheme": {
+            ...(hasValue(vatId) && (isSeller || buyerUsesVat(h)) ? { "cac:PartyTaxScheme": {
                 "cbc:CompanyID": text(vatId),
                 "cac:TaxScheme": {
-                    "cbc:ID": text(h[`${prefix}_tax_scheme_code`])
+                    "cbc:ID": isSeller ? text(h.seller_tax_scheme_code) : "VAT"
                 }
             } } : {}),
             "cac:PartyLegalEntity": {
@@ -859,7 +861,7 @@ const buildReportedPartyTaxScheme = (prefix, h) => ({
         "cac:PartyTaxScheme": {
             "cbc:CompanyID": text(h[`${prefix}_vat_id`]),
             "cac:TaxScheme": {
-                "cbc:ID": text(fallback(h[`${prefix}_tax_scheme_code`], "VAT"))
+                "cbc:ID": prefix === "buyer" ? "VAT" : text(fallback(h.seller_tax_scheme_code, "VAT"))
             }
         }
     }
@@ -900,7 +902,7 @@ const buildTaxDataReportedDocument = (h, sourceDocument) => ({
         h.invoice_currency_code
     )),
     "cac:AccountingSupplierParty": buildReportedPartyTaxScheme("seller", h),
-    "cac:AccountingCustomerParty": buildReportedPartyTaxScheme("buyer", h),
+    ...(buyerUsesVat(h) ? { "cac:AccountingCustomerParty": buildReportedPartyTaxScheme("buyer", h) } : {}),
     "cac:TaxTotal": {
         ...currencyNode("cbc:TaxAmount", firstFilled(h.invoice_total_tax_amt, h.vat_cat_tax_amt), h.invoice_currency_code)
     },

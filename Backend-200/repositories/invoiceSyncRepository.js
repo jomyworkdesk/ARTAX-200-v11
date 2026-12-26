@@ -269,7 +269,7 @@ const fetchInvoiceSourceRows = async (client = db, documents) => {
             C.Post1 AS BuyerAddressline1,
             C.Post2 AS BuyerAddressline2,
             C.Post3 AS BuyerAddressline3,
-            C.Post4 AS BuyerCity,
+            C.[ucARCity] AS BuyerCity,
             C.Post5 AS BuyerPostCode,
             CASE
                 WHEN C.[ulARCountrySubdivision] = 'OTHER' THEN C.[ucARDeliveryState]
